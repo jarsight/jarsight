@@ -1,0 +1,240 @@
+# Jarsight
+
+**See what's inside the jar.**
+
+Jarsight is a free and open source security scanner for Android apps. Point it
+at an APK and it reports:
+
+- the **libraries and versions** inside it (a software bill of materials),
+- their **known vulnerabilities**,
+- **insecure manifest settings** (debuggable builds, cleartext traffic,
+  exported components, trust in user-installed CAs...),
+- **hard-coded secrets** such as cloud and payment API keys,
+- embedded **tracking SDKs**, and what data they are known to send.
+
+It is a single static binary with no runtime dependencies, designed to run on
+a laptop during an audit or as a step of a CI pipeline, with output for
+humans (table), machines (JSON), GitHub code scanning (SARIF 2.1.0) and SBOM
+tools such as OWASP Dependency-Track (CycloneDX 1.6).
+
+> The name joins *jar*, the archive format APKs descend from, and *sight*:
+> it looks inside the package.
+
+> **Status:** early development. Version 0.1 has not been released yet, and
+> rule identifiers and the JSON format may still change.
+
+## Contents
+
+- [Install](#install)
+- [Usage](#usage)
+- [What leaves your machine](#what-leaves-your-machine)
+- [What Jarsight checks](#what-jarsight-checks)
+- [Limitations](#limitations)
+- [Responsible use](#responsible-use)
+- [Data sources and attribution](#data-sources-and-attribution)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
+
+## Install
+
+Until the first release is published, build from source with
+[Go](https://go.dev/dl/) 1.27 or later:
+
+```sh
+git clone https://github.com/jarsight/jarsight.git
+cd jarsight
+make build          # or: CGO_ENABLED=0 go build ./cmd/jarsight
+./jarsight version
+```
+
+Or build a container image (requires Docker with BuildKit) and scan an APK in
+the current directory:
+
+```sh
+docker build -t jarsight .
+docker run --rm -v "$PWD:/work:ro" jarsight scan app.apk
+```
+
+The image is based on distroless `static`, runs as an unprivileged user and
+contains only the binary, CA certificates and the license notices.
+
+## Usage
+
+```sh
+jarsight scan app.apk                                   # table on the terminal
+jarsight scan -f json -o report.json app.apk            # full machine-readable report
+jarsight scan -f sarif -o jarsight.sarif app.apk         # GitHub code scanning
+jarsight scan -f cyclonedx -o sbom.cdx.json app.apk     # SBOM for Dependency-Track
+jarsight scan --offline app.apk                         # no network access at all
+jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH or CRITICAL
+```
+
+| Flag | Meaning |
+|---|---|
+| `-f`, `--format` | `table` (default), `json`, `sarif` or `cyclonedx` |
+| `-o`, `--output` | write the report to a file (created with mode 0600) instead of stdout |
+| `-s`, `--severity` | minimum severity to report: `UNKNOWN` (default, everything), `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`; findings at that level **or above** are reported |
+| `--exit-code` | exit code to return when findings at or above `--severity` are reported (default `0`) |
+| `--offline` | skip the vulnerability lookup, the only network access |
+
+Exit codes: `0` success, `1` error (unreadable file, not an APK, failed
+vulnerability lookup...), or the value of `--exit-code` when findings remain
+after the severity filter.
+
+Environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `NO_COLOR` | disable colors in the table output ([no-color.org](https://no-color.org)) |
+| `JARSIGHT_CACHE_DIR` | where vulnerability records are cached (default: the user cache directory, e.g. `~/.cache/jarsight`) |
+| `JARSIGHT_OSV_URL` | base URL of an OSV API mirror (default `https://api.osv.dev`) |
+
+## What leaves your machine
+
+Jarsight analyzes the APK locally. The **only** network access is the
+vulnerability lookup in [OSV.dev](https://osv.dev), and for it Jarsight sends
+**only the ecosystem, name and version of each detected Maven library**, for
+example:
+
+```json
+{"package": {"ecosystem": "Maven", "name": "com.squareup.okhttp3:okhttp"}, "version": "3.12.0"}
+```
+
+followed by requests for the details of the advisories OSV returns (by
+advisory ID). The APK, its package name, its hash, the secrets found in it
+and the rest of the results are **never** sent anywhere. Details are cached
+locally, so repeated scans download only what changed.
+
+With `--offline`, Jarsight makes no network requests at all, and the report
+says that the vulnerability lookup was skipped.
+
+If the lookup fails, the scan fails instead of producing a report that looks
+clean; use `--offline` to scan without it.
+
+## What Jarsight checks
+
+### Manifest
+
+| Rule | Finding |
+|---|---|
+| `JRS-MANIFEST-001` | Application is debuggable |
+| `JRS-MANIFEST-002` | Application data can be backed up |
+| `JRS-MANIFEST-003` | Cleartext (HTTP) traffic permitted, by attribute, by network security configuration or by default on old target SDKs |
+| `JRS-MANIFEST-004` | Exported activity, service, receiver or provider not protected by a permission (including implicit exports through intent filters) |
+| `JRS-MANIFEST-005` | Supports Android versions older than 7.0 |
+| `JRS-MANIFEST-006` | User-installed CAs trusted (network security configuration or platform defaults) |
+
+The checks follow Android's actual defaults for the app's `minSdkVersion` and
+`targetSdkVersion`, and resolve resource references through
+`resources.arsc`.
+
+### Libraries
+
+Versions are read from `META-INF/*.version` files, `*.properties` files,
+version strings in DEX code (e.g. OkHttp, Bouncy Castle, ExoPlayer, Media3)
+and in native libraries (e.g. OpenSSL, SQLite, zlib, libpng, libcurl, expat).
+Each component gets a package URL (PURL), and native libraries a CPE, plus
+the evidence of where it was found and with what confidence. Every detection
+rule in [`data/libraries.json`](data/libraries.json) records the real
+artifact it was verified against.
+
+### Vulnerabilities
+
+Known vulnerabilities of Maven libraries, from OSV.dev, with aliases (CVE
+IDs), CVSS score, CWE and the versions that fix them.
+
+### Secrets
+
+Formats with a recognizable prefix, to keep false positives low: AWS access
+key IDs, Google API keys and OAuth client secrets, Stripe live keys, GitHub
+tokens, Slack tokens and webhooks, SendGrid, OpenAI and Anthropic API keys,
+PEM private keys and Firebase Realtime Database URLs. Jarsight looks in DEX
+strings, manifest values, string resources, `assets/`, `res/raw/` and native
+libraries.
+
+Reports never show a full secret: at most half of it is displayed, with a
+short SHA-256 fingerprint to recognize the same secret across reports.
+Jarsight does not test whether a key is valid.
+
+### Trackers
+
+Tracking SDKs are detected from the classes defined in the app's DEX files,
+using the code signatures of the [Exodus Privacy](https://exodus-privacy.eu.org)
+tracker database. When [tweasel](https://tweasel.org) has documented what a
+tracker transmits (advertising ID, device model, location...), the finding
+lists it. The presence of an SDK does not prove that it runs or what it
+sends.
+
+## Limitations
+
+Jarsight is a static analyzer. In particular:
+
+- Obfuscated or relocated code (e.g. a tracker SDK renamed by R8) may not be
+  recognized, and some libraries, such as recent Firebase SDKs, carry no
+  version string at all. An empty result is not proof of absence.
+- Only the DEX files Android loads (`classes*.dex`) are analyzed; code
+  loaded at runtime from assets or the network is not.
+- Native libraries are inventoried but not looked up in OSV; their CPE lets
+  SBOM tools match them against the NVD.
+- Android App Bundles (AAB) and iOS apps (IPA) are not supported yet.
+
+## Responsible use
+
+- Analyze only apps you are entitled to analyze, and respect the terms of the
+  stores you obtain them from. Do not use Jarsight to bulk-download apps from
+  Google Play, which its terms forbid.
+- Findings are indicators that need human verification, not proof of a
+  vulnerability or of a privacy violation.
+- If you find a problem in someone else's app, report it privately to its
+  developer and give them reasonable time to fix it before publishing
+  anything. Prefer publishing aggregated statistics over naming individual
+  apps.
+- Reports can contain partial secrets and internal details of the analyzed
+  app: share them with care.
+- Nothing in Jarsight or its documentation is legal advice, including about
+  regulations such as the EU Cyber Resilience Act.
+
+## Data sources and attribution
+
+| Data | Source | License |
+|---|---|---|
+| Tracker code signatures ([`data/exodus-trackers.json`](data/exodus-trackers.json)) | [Exodus Privacy](https://reports.exodus-privacy.eu.org) tracker database (ETIP) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) / [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) |
+| Data transmitted by trackers ([`data/tweasel-trackers.json`](data/tweasel-trackers.json)) | [tweasel TrackHAR](https://github.com/tweaselORG/TrackHAR) | CC0 1.0 |
+| Vulnerabilities (queried at scan time, not bundled) | [OSV.dev](https://osv.dev), mostly from the [GitHub Advisory Database](https://github.com/github/advisory-database) | CC-BY 4.0 for the GitHub Advisory Database; other sources under their own terms |
+
+Tracker signatures from the Exodus Privacy tracker database
+(https://reports.exodus-privacy.eu.org), made available under the Open
+Database License. `data/exodus-trackers.json` and any modified version of it
+are distributed under the ODbL; see
+[`data/LICENSE-exodus-trackers.md`](data/LICENSE-exodus-trackers.md). Reports
+produced by Jarsight reproduce these credits.
+
+The bundled tracker data is refreshed before each release with
+`go run ./tools/update-trackers`; Jarsight never queries the Exodus API while
+scanning.
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md): in
+short, sign off your commits (DCO), run `make check`, and never add real
+third-party APKs to the repository. Everyone taking part is expected to
+follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+To report a vulnerability in Jarsight itself, see [SECURITY.md](SECURITY.md).
+Please do not open a public issue.
+
+## License
+
+Jarsight is licensed under the [Apache License 2.0](LICENSE). See
+[NOTICE](NOTICE) for bundled data, and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the licenses of the Go
+modules included in the binary. The tracker database in
+`data/exodus-trackers.json` is licensed separately under the ODbL, as
+described above.
+
+Android is a trademark of Google LLC. Jarsight is an independent project and
+is not affiliated with or endorsed by Google, GitHub, OWASP, Exodus Privacy,
+tweasel or any other organization mentioned here.

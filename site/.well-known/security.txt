@@ -1,0 +1,7 @@
+# Report security problems in Jarsight privately through GitHub's
+# private vulnerability reporting. See SECURITY.md in the repository.
+Contact: https://github.com/jarsight/jarsight/security/advisories/new
+Policy: https://github.com/jarsight/jarsight/security/policy
+Preferred-Languages: en, es
+Canonical: https://jarsight.dev/.well-known/security.txt
+Expires: 2027-12-05T00:00:00.000Z

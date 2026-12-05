@@ -1,0 +1,12 @@
+# Only the sources and legal files are needed to build the image.
+.git
+site/
+dist/
+/jarsight
+/jarsight.exe
+*.apk
+*.aab
+*.ipa
+*.test
+*.out
+coverage.*

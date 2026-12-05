@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jarsight — vulnerability scanner for Android apps</title>
+  <meta name="description" content="Open source vulnerability scanner for Android apps: libraries and versions, known vulnerabilities, insecure manifest settings, hard-coded secrets and tracking SDKs.">
+  <meta name="theme-color" content="#071811">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="wrap top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30"> Jarsight</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#usage">Usage</a>
+      <a href="https://github.com/jarsight/jarsight">GitHub</a>
+      <span class="version" title="Current version">v0.1-prerelease</span>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="wrap hero">
+      <h1>Jarsight</h1>
+      <p class="tagline">See what's inside <span class="hl">the jar.</span></p>
+      <p class="lead">An open source vulnerability scanner for Android apps. Give it an APK and it
+        lists the libraries inside, their known vulnerabilities, insecure manifest settings,
+        hard-coded secrets and tracking SDKs.</p>
+      <p class="actions">
+        <a class="btn primary" href="#usage">Get started</a>
+        <a class="btn" href="https://github.com/jarsight/jarsight">View on GitHub</a>
+      </p>
+      <p class="note"><strong>Note</strong> Jarsight is in early development. The first release is not out yet.</p>
+    </section>
+
+    <!-- Goals -->
+    <section class="wrap goals">
+      <div>
+        <h3>Know what ships in your app</h3>
+        <p>App stores know which SDKs and versions each app contains. Developers and auditors usually
+          don't. Jarsight rebuilds that list from the APK itself, as a standard SBOM.</p>
+      </div>
+      <div>
+        <h3>Find vulnerabilities before attackers do</h3>
+        <p>Every library it finds is checked against public vulnerability data, with severity and
+          the version that fixes it.</p>
+      </div>
+      <div>
+        <h3>Make it part of every build</h3>
+        <p>One static binary that fits in CI pipelines and reports to the tools teams already use,
+          free for anyone, including commercially.</p>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="wrap" id="how">
+      <h2>How it works</h2>
+      <figure class="diagram">
+        <svg viewBox="0 0 1000 400" role="img" aria-labelledby="dg-title dg-desc">
+          <title id="dg-title">How Jarsight connects to other tools</title>
+          <desc id="dg-desc">An APK goes into jarsight scan, which checks the manifest, the library inventory, secrets and trackers. It asks OSV.dev about the libraries it found, and writes reports for the terminal, GitHub code scanning, Dependency-Track, CI pipelines and custom scripts.</desc>
+
+          <!-- connectors -->
+          <path class="wire" d="M170 205 H330"/>
+          <path class="wire both" d="M460 110 V62"/>
+          <path class="wire out" d="M590 205 C680 205 670 38 760 38"/>
+          <path class="wire out" d="M590 205 C680 205 670 118 760 118"/>
+          <path class="wire out" d="M590 205 H760"/>
+          <path class="wire out" d="M590 205 C680 205 670 278 760 278"/>
+          <path class="wire out" d="M590 205 C680 205 670 358 760 358"/>
+
+          <!-- input -->
+          <g class="node">
+            <rect x="20" y="170" width="150" height="70" rx="10"/>
+            <text x="95" y="201" class="name">app.apk</text>
+            <text x="95" y="222" class="hint">your Android app</text>
+          </g>
+
+          <!-- OSV -->
+          <g class="node ext">
+            <rect x="360" y="10" width="200" height="52" rx="10"/>
+            <text x="460" y="34" class="name">OSV.dev</text>
+            <text x="460" y="52" class="hint">vulnerability database</text>
+          </g>
+          <text x="472" y="84" class="edge">library names + versions ↑</text>
+          <text x="472" y="101" class="edge">known vulnerabilities ↓</text>
+
+          <!-- Jarsight -->
+          <g class="node core">
+            <rect x="330" y="110" width="260" height="190" rx="12"/>
+            <text x="460" y="142" class="name big">jarsight scan</text>
+            <text x="352" y="178" class="item">▸ manifest checks</text>
+            <text x="352" y="204" class="item">▸ library inventory</text>
+            <text x="352" y="230" class="item">▸ secret detection</text>
+            <text x="352" y="256" class="item">▸ tracker signatures</text>
+            <text x="460" y="285" class="hint">rules and tracker data built in</text>
+          </g>
+
+          <!-- outputs -->
+          <g class="node">
+            <rect x="760" y="12" width="220" height="52" rx="10"/>
+            <text x="870" y="36" class="name">Terminal</text>
+            <text x="870" y="54" class="hint">table</text>
+          </g>
+          <g class="node">
+            <rect x="760" y="92" width="220" height="52" rx="10"/>
+            <text x="870" y="116" class="name">GitHub code scanning</text>
+            <text x="870" y="134" class="hint">SARIF 2.1.0</text>
+          </g>
+          <g class="node">
+            <rect x="760" y="179" width="220" height="52" rx="10"/>
+            <text x="870" y="203" class="name">Dependency-Track</text>
+            <text x="870" y="221" class="hint">CycloneDX 1.6 SBOM</text>
+          </g>
+          <g class="node">
+            <rect x="760" y="252" width="220" height="52" rx="10"/>
+            <text x="870" y="276" class="name">CI pipelines</text>
+            <text x="870" y="294" class="hint">exit code on findings</text>
+          </g>
+          <g class="node">
+            <rect x="760" y="332" width="220" height="52" rx="10"/>
+            <text x="870" y="356" class="name">Your scripts</text>
+            <text x="870" y="374" class="hint">JSON</text>
+          </g>
+        </svg>
+      </figure>
+      <p class="sub">Jarsight reads the APK on your machine. The app is never uploaded: the only network
+        request sends the names and versions of the open source libraries it found to OSV.dev, and
+        <code>--offline</code> turns even that off. The results go wherever your team already looks.</p>
+    </section>
+
+    <!-- What it checks: an X-ray of the package -->
+    <section class="wrap" id="inside">
+      <h2>What it checks</h2>
+      <p class="sub">An APK is a ZIP archive. Jarsight reads each part of it:</p>
+
+      <div class="xray">
+        <div class="beam" aria-hidden="true"></div>
+        <div class="xhead"><span class="file">app.apk</span></div>
+
+        <div class="row r1">
+          <div class="path"><span class="tree">├─</span> AndroidManifest.xml</div>
+          <div class="what"><h3>Manifest</h3>
+            <p>Debuggable builds, backups, cleartext traffic, components exported without a permission,
+              trust in user-installed CAs and old minimum SDKs, following Android's own defaults for the app's SDK levels.</p></div>
+          <div class="tags"><span class="t high">debuggable</span><span class="t med">exported</span><span class="t med">cleartext</span></div>
+        </div>
+
+        <div class="row r2">
+          <div class="path"><span class="tree">├─</span> classes*.dex</div>
+          <div class="what"><h3>Code</h3>
+            <p>Library versions from string tables, tracking SDKs from their class names, and API keys compiled into the app.</p></div>
+          <div class="tags"><span class="t">okhttp 3.12.0</span><span class="t low">AppsFlyer</span><span class="t high">AWS key</span></div>
+        </div>
+
+        <div class="row r3">
+          <div class="path"><span class="tree">├─</span> lib/&lt;abi&gt;/*.so</div>
+          <div class="what"><h3>Native libraries</h3>
+            <p>OpenSSL, SQLite, curl and other C libraries bundled inside, with the exact version they were built from.</p></div>
+          <div class="tags"><span class="t">openssl 1.1.1w</span></div>
+        </div>
+
+        <div class="row r4">
+          <div class="path"><span class="tree">├─</span> resources.arsc · assets/</div>
+          <div class="what"><h3>Resources</h3>
+            <p>Secrets hidden in string resources and config files, and the network security configuration.</p></div>
+          <div class="tags"><span class="t crit">Stripe key</span><span class="t low">Firebase URL</span></div>
+        </div>
+
+        <div class="row r5">
+          <div class="path"><span class="tree">└─</span> META-INF/ · *.properties</div>
+          <div class="what"><h3>Build metadata</h3>
+            <p>Versions of AndroidX, Kotlin, Google Play services and Firebase recorded at build time.</p></div>
+          <div class="tags"><span class="t">androidx.core 1.13.1</span></div>
+        </div>
+
+        <div class="row r6 osv">
+          <div class="path"><span class="tree">⇢</span> OSV.dev</div>
+          <div class="what"><h3>Known vulnerabilities</h3>
+            <p>Every library with a version is checked against OSV.dev, with severity, fixed version and references.</p></div>
+          <div class="tags"><span class="t high">GHSA-3cqm-mf7h-prrj</span></div>
+        </div>
+      </div>
+
+      <p class="sub after">APKs can be built to attack the tools that open them, so Jarsight uses its own
+        parsers with size limits, never runs code from the app, and escapes anything it prints.</p>
+    </section>
+
+    <!-- Usage: animated terminal -->
+    <section class="wrap" id="usage">
+      <h2>Usage</h2>
+
+      <div class="flow">
+        <div class="term" role="img" aria-label="Animation: running jarsight scan demo.apk and the report it prints">
+          <div class="bar"><i></i><i></i><i></i><span>~/audit</span></div>
+<pre><span class="p">$</span> <span class="cmd">jarsight scan demo.apk</span><span class="caret"></span>
+<span class="ln l1">Package: com.example.demo 1.4.2 · minSdk 24 · targetSdk 34</span>
+<span class="ln l2">&#8203;</span>
+<span class="ln l3"><b>Findings: 5</b> (<span class="h">HIGH: 3</span>, <span class="m">MEDIUM: 1</span>, <span class="l">LOW: 1</span>)</span>
+<span class="ln l4">&#8203;</span>
+<span class="ln l5"><span class="h">HIGH  </span>  Application is debuggable           <span class="id">JRS-MANIFEST-001</span></span>
+<span class="ln l6">        <span class="d">AndroidManifest.xml › application (line 4)</span></span>
+<span class="ln l7"><span class="h">HIGH  </span>  AWS access key ID                   <span class="id">JRS-SECRET-AWS…</span></span>
+<span class="ln l8">        <span class="d">classes2.dex · AKIAFA…FNO6</span></span>
+<span class="ln l9"><span class="h">HIGH  </span>  OkHttp can accept the wrong cert    <span class="id">GHSA-3cqm-mf7h-prrj</span></span>
+<span class="ln l10">        <span class="d">okhttp 3.12.0 (fixed in 4.9.2)</span></span>
+<span class="ln l11"><span class="m">MEDIUM</span>  Exported service, no permission     <span class="id">JRS-MANIFEST-004</span></span>
+<span class="ln l12"><span class="l">LOW   </span>  Tracker: AppsFlyer                  <span class="id">JRS-TRACKER-12</span></span>
+<span class="ln l13">&#8203;</span>
+<span class="ln l14"><b>Components: 2</b></span>
+<span class="ln l15">com.squareup.okhttp3:okhttp  3.12.0  classes2.dex</span>
+<span class="ln l16">openssl                      1.1.1w  lib/arm64-v8a/libcrypto.so</span></pre>
+        </div>
+
+        <ol class="outputs">
+          <li class="o1"><span class="fmt">table</span><p>The default, for reading in a terminal.</p></li>
+          <li class="o2"><span class="fmt">sarif</span><p>SARIF 2.1.0, for GitHub code scanning.</p></li>
+          <li class="o3"><span class="fmt">cyclonedx</span><p>CycloneDX 1.6 SBOM, for Dependency-Track and similar tools.</p></li>
+          <li class="o4"><span class="fmt">json</span><p>Everything in one file, for your own scripts.</p></li>
+          <li class="o5"><span class="fmt">--exit-code</span><p>Fail a CI job when findings reach <code>--severity</code>.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Open source -->
+    <section class="wrap" id="open-source">
+      <div class="oss">
+        <div>
+          <h2>Jarsight is open source</h2>
+          <p>Jarsight is licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>
+            and is free for anyone to use, including commercially. It has no paid edition and needs no account.</p>
+          <p>Found a bug, a missed library or a false positive, or have an idea? Open an issue or send a pull request.</p>
+        </div>
+        <a class="btn primary" href="https://github.com/jarsight/jarsight">Get involved</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p><a href="https://github.com/jarsight/jarsight">GitHub</a> · Apache License 2.0</p>
+    <p class="small">Tracker signatures from the <a href="https://reports.exodus-privacy.eu.org">Exodus Privacy</a>
+      tracker database (Open Database License), enriched with <a href="https://www.tweasel.org">tweasel</a> data (CC0).
+      Vulnerability data from <a href="https://osv.dev">OSV.dev</a>. This website has no cookies, analytics or JavaScript.</p>
+  </footer>
+</body>
+</html>

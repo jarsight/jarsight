@@ -1,0 +1,167 @@
+package finding
+
+import (
+	"cmp"
+	"slices"
+)
+
+// Category groups findings by the analyzer that produced them.
+type Category string
+
+// Finding categories.
+const (
+	CategoryManifest      Category = "manifest"
+	CategoryVulnerability Category = "vulnerability"
+	CategorySecret        Category = "secret"
+	CategoryTracker       Category = "tracker"
+)
+
+// Location points to where a finding was observed inside the scanned package.
+type Location struct {
+	// Path is the file inside the package, e.g. "AndroidManifest.xml" or "classes2.dex".
+	Path string `json:"path"`
+	// Detail narrows the location down, e.g. "activity com.example.MainActivity".
+	Detail string `json:"detail,omitempty"`
+}
+
+// Vulnerability holds the vulnerability-specific data of a finding.
+type Vulnerability struct {
+	// ID is the primary advisory identifier, e.g. "GHSA-xxxx-xxxx-xxxx".
+	ID string `json:"id"`
+	// Aliases are other identifiers for the same issue, e.g. CVE IDs.
+	Aliases []string `json:"aliases,omitempty"`
+	// ComponentRef is the PURL of the affected component.
+	ComponentRef string `json:"componentRef"`
+	// FixedVersions lists versions that fix the issue, if known.
+	FixedVersions []string `json:"fixedVersions,omitempty"`
+	// CVSSVector is the CVSS v3.x base vector, if the advisory has one,
+	// and CVSSScore its base score.
+	CVSSVector string  `json:"cvssVector,omitempty"`
+	CVSSScore  float64 `json:"cvssScore,omitempty"`
+}
+
+// Finding is a single issue reported by an analyzer.
+type Finding struct {
+	// RuleID is a stable identifier of the check, e.g. "JRS-MANIFEST-001".
+	RuleID      string   `json:"ruleId"`
+	Category    Category `json:"category"`
+	Severity    Severity `json:"severity"`
+	Title       string   `json:"title"`
+	Description string   `json:"description,omitempty"`
+	Location    Location `json:"location"`
+	// Evidence is a short, redacted excerpt supporting the finding.
+	Evidence   string   `json:"evidence,omitempty"`
+	References []string `json:"references,omitempty"`
+	// CWE identifiers, e.g. "CWE-489".
+	CWE []string `json:"cwe,omitempty"`
+	// Vulnerability is set only for findings of CategoryVulnerability.
+	Vulnerability *Vulnerability `json:"vulnerability,omitempty"`
+}
+
+// ComponentType classifies an inventory component.
+type ComponentType string
+
+// Component types.
+const (
+	ComponentLibrary ComponentType = "library" // JVM library (Maven coordinates)
+	ComponentNative  ComponentType = "native"  // native shared library (.so)
+)
+
+// Confidence expresses how reliable a component detection is.
+type Confidence string
+
+// Confidence levels.
+const (
+	ConfidenceHigh   Confidence = "high"   // explicit metadata, e.g. META-INF/*.version
+	ConfidenceMedium Confidence = "medium" // version string found in code
+	ConfidenceLow    Confidence = "low"    // heuristic match
+)
+
+// Evidence records how and where a component was detected.
+type Evidence struct {
+	// Method is the detector name, e.g. "meta-inf-version" or "dex-string".
+	Method     string     `json:"method"`
+	Path       string     `json:"path"`
+	Confidence Confidence `json:"confidence"`
+}
+
+// Component is an entry of the package's software inventory.
+type Component struct {
+	Type ComponentType `json:"type"`
+	// Group is the Maven group ID; empty for native components.
+	Group   string `json:"group,omitempty"`
+	Name    string `json:"name"`
+	Version string `json:"version,omitempty"`
+	// PURL is the package URL that identifies the component.
+	PURL string `json:"purl"`
+	// CPE is the CPE 2.3 name, set for components tracked in the NVD by
+	// CPE rather than by package URL (typically native libraries).
+	CPE      string     `json:"cpe,omitempty"`
+	Evidence []Evidence `json:"evidence,omitempty"`
+}
+
+// Target describes the scanned package.
+type Target struct {
+	Path        string `json:"path"`
+	SHA256      string `json:"sha256"`
+	Size        int64  `json:"size"`
+	PackageName string `json:"packageName,omitempty"`
+	VersionName string `json:"versionName,omitempty"`
+	VersionCode string `json:"versionCode,omitempty"`
+	MinSDK      int    `json:"minSdk,omitempty"`
+	TargetSDK   int    `json:"targetSdk,omitempty"`
+}
+
+// Warning is an anomaly met during the scan that is not a security finding
+// by itself, e.g. a tampered archive entry or an unresolvable reference.
+// Warnings can reveal anti-analysis tricks and explain missing results.
+type Warning struct {
+	// Path is the file inside the package the warning refers to, if any.
+	Path    string `json:"path,omitempty"`
+	Message string `json:"message"`
+}
+
+// Result is the complete output of a scan.
+type Result struct {
+	Target     Target      `json:"target"`
+	Components []Component `json:"components"`
+	Findings   []Finding   `json:"findings"`
+	Warnings   []Warning   `json:"warnings,omitempty"`
+	// Notices are attributions that reports must reproduce, e.g. the
+	// credit required by the license of the tracker database.
+	Notices []string `json:"notices,omitempty"`
+}
+
+// Filter returns the findings at or above min, without modifying r.
+func (r *Result) Filter(minSeverity Severity) []Finding {
+	out := make([]Finding, 0, len(r.Findings))
+	for _, f := range r.Findings {
+		if f.Severity >= minSeverity {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// Sort orders findings (most severe first, then by category, rule, path,
+// detail) and components (by type, group, name, version) so that output is
+// deterministic.
+func (r *Result) Sort() {
+	slices.SortStableFunc(r.Findings, func(a, b Finding) int {
+		return cmp.Or(
+			cmp.Compare(b.Severity, a.Severity),
+			cmp.Compare(a.Category, b.Category),
+			cmp.Compare(a.RuleID, b.RuleID),
+			cmp.Compare(a.Location.Path, b.Location.Path),
+			cmp.Compare(a.Location.Detail, b.Location.Detail),
+		)
+	})
+	slices.SortStableFunc(r.Components, func(a, b Component) int {
+		return cmp.Or(
+			cmp.Compare(a.Type, b.Type),
+			cmp.Compare(a.Group, b.Group),
+			cmp.Compare(a.Name, b.Name),
+			cmp.Compare(a.Version, b.Version),
+		)
+	})
+}

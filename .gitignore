@@ -1,0 +1,22 @@
+# Binaries
+/jarsight
+/jarsight.exe
+/dist/
+/bin/
+
+# Test and coverage output
+*.test
+*.out
+coverage.*
+
+# Never commit real APKs (tests generate synthetic ones)
+*.apk
+*.aab
+*.ipa
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

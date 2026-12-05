@@ -1,0 +1,176 @@
+package cli
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/jarsight/jarsight/internal/finding"
+	"github.com/jarsight/jarsight/internal/report"
+	"github.com/jarsight/jarsight/internal/scan"
+	"github.com/jarsight/jarsight/internal/vuln"
+)
+
+// Output formats supported by the scan command.
+const (
+	FormatTable     = "table"
+	FormatJSON      = "json"
+	FormatSARIF     = "sarif"
+	FormatCycloneDX = "cyclonedx"
+)
+
+var supportedFormats = []string{FormatTable, FormatJSON, FormatSARIF, FormatCycloneDX}
+
+// scanFlags holds the raw flag values of the scan command.
+type scanFlags struct {
+	format   string
+	output   string
+	severity string
+	exitCode int
+	offline  bool
+}
+
+// scanConfig is the validated configuration of a scan.
+type scanConfig struct {
+	Target      string
+	Format      string
+	Output      string           // empty means stdout
+	MinSeverity finding.Severity // report findings at or above this level
+	ExitCode    int
+	Offline     bool
+}
+
+func newScanCommand(info BuildInfo) *cobra.Command {
+	var f scanFlags
+	cmd := &cobra.Command{
+		Use:   "scan [flags] <app.apk>",
+		Short: "Statically analyze a mobile application package",
+		Example: `  jarsight scan app.apk
+  jarsight scan --format sarif --output results.sarif app.apk
+  jarsight scan --severity high --exit-code 1 app.apk
+  jarsight scan --offline --format cyclonedx app.apk`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := f.validate(args[0])
+			if err != nil {
+				return err
+			}
+			return runScan(cmd, cfg, info)
+		},
+	}
+
+	fl := cmd.Flags()
+	fl.StringVarP(&f.format, "format", "f", FormatTable,
+		"output format ("+strings.Join(supportedFormats, ", ")+")")
+	fl.StringVarP(&f.output, "output", "o", "",
+		"write the report to this file instead of stdout")
+	fl.StringVarP(&f.severity, "severity", "s", finding.SeverityUnknown.String(),
+		"minimum severity to report: findings at this level or above are shown ("+severityChoices()+")")
+	fl.IntVar(&f.exitCode, "exit-code", 0,
+		"exit code to return when findings at or above --severity are reported (default 0: always succeed)")
+	fl.BoolVar(&f.offline, "offline", false,
+		"do not make any network requests (skips the online vulnerability lookup)")
+	return cmd
+}
+
+func severityChoices() string {
+	names := make([]string, 0, len(finding.AllSeverities()))
+	for _, s := range finding.AllSeverities() {
+		names = append(names, s.String())
+	}
+	return strings.Join(names, ", ")
+}
+
+func (f *scanFlags) validate(target string) (*scanConfig, error) {
+	format := strings.ToLower(strings.TrimSpace(f.format))
+	if !slices.Contains(supportedFormats, format) {
+		return nil, fmt.Errorf("invalid --format %q (valid: %s)", f.format, strings.Join(supportedFormats, ", "))
+	}
+	minSeverity, err := finding.ParseSeverity(f.severity)
+	if err != nil {
+		return nil, fmt.Errorf("invalid --severity: %w", err)
+	}
+	if f.exitCode < 0 || f.exitCode > 255 {
+		return nil, fmt.Errorf("invalid --exit-code %d (must be between 0 and 255)", f.exitCode)
+	}
+	output := f.output
+	if output == "-" {
+		output = ""
+	}
+
+	info, err := os.Stat(target)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read target: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("target %q is not a regular file", target)
+	}
+
+	return &scanConfig{
+		Target:      target,
+		Format:      format,
+		Output:      output,
+		MinSeverity: minSeverity,
+		ExitCode:    f.exitCode,
+		Offline:     f.offline,
+	}, nil
+}
+
+// runScan scans the target, writes the report and turns findings at or
+// above the severity threshold into the requested exit code.
+func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
+	if !report.Supported(cfg.Format) {
+		return fmt.Errorf("--format %s is not implemented yet", cfg.Format)
+	}
+	opts := scan.Options{
+		Offline: cfg.Offline,
+		Vuln: vuln.Options{
+			BaseURL:   os.Getenv("JARSIGHT_OSV_URL"), // e.g. a mirror; empty means api.osv.dev
+			CacheDir:  vuln.DefaultCacheDir(),
+			UserAgent: "jarsight/" + info.Version,
+		},
+	}
+	res, err := scan.Run(cmd.Context(), cfg.Target, opts)
+	if err != nil {
+		return fmt.Errorf("scan %s: %w", cfg.Target, err)
+	}
+
+	w := cmd.OutOrStdout()
+	color := useColor(w)
+	if cfg.Output != "" {
+		f, err := os.OpenFile(cfg.Output, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) // #nosec G304 -- path chosen by the user
+		if err != nil {
+			return fmt.Errorf("cannot write report: %w", err)
+		}
+		defer func() {
+			if cerr := f.Close(); cerr != nil && err == nil {
+				err = fmt.Errorf("cannot write report: %w", cerr)
+			}
+		}()
+		w, color = f, false
+	}
+
+	ropts := report.Options{MinSeverity: cfg.MinSeverity, ToolVersion: info.Version, Color: color}
+	if err := report.Write(w, cfg.Format, res, ropts); err != nil {
+		return fmt.Errorf("cannot write report: %w", err)
+	}
+	if cfg.ExitCode != 0 && len(res.Filter(cfg.MinSeverity)) > 0 {
+		return &ExitError{Code: cfg.ExitCode}
+	}
+	return nil
+}
+
+// useColor reports whether w is an interactive terminal that should get
+// ANSI colors (see https://no-color.org).
+func useColor(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok || os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}

@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to Jarsight are documented in this file. The format is
+based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+project follows [Semantic Versioning](https://semver.org/) (before 1.0, minor
+versions may contain breaking changes).
+
+## [Unreleased]
+
+### Added
+
+- `jarsight scan` for Android APKs, with table, JSON, SARIF 2.1.0 and
+  CycloneDX 1.6 output, `--severity` threshold, `--exit-code` and
+  `--offline`.
+- Hardened APK reader: limits against ZIP bombs, tolerance of tampered
+  archives (unknown compression methods, duplicate entries), and warnings
+  that reveal anti-analysis tricks.
+- Own parsers for binary XML, `resources.arsc` and DEX files.
+- Manifest checks `JRS-MANIFEST-001` to `006`, following Android's defaults
+  for the app's SDK levels and its network security configuration.
+- Library inventory from `META-INF` and `.properties` files and version
+  strings in DEX code and native libraries, with PURL, CPE and evidence.
+- Known vulnerabilities from OSV.dev, with an on-disk cache.
+- Detection of hard-coded secrets, redacted and fingerprinted in reports.
+- Detection of tracking SDKs with the Exodus Privacy signatures, enriched
+  with tweasel data on what they transmit.
+- Sanitization of all text taken from scanned apps before it reaches the
+  terminal.

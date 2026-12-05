@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "about": "Version-string rules for the Jarsight inventory. Each rule matches strings found in DEX string tables (source=dex) or native libraries (source=native). The pattern must contain a named group 'version'. 'anchor' is a literal substring every match contains, used to filter strings quickly. 'requires' lists literal substrings that must also appear in the same file. 'unique' discards a file where the pattern yields more than one distinct version. Only add rules verified against a real artifact, and record it in 'verified'. License: Apache-2.0, like the rest of Jarsight.",
+  "rules": [
+    {
+      "id": "okhttp2",
+      "source": "dex",
+      "group": "com.squareup.okhttp",
+      "name": "okhttp",
+      "anchor": "okhttp/2.",
+      "pattern": "^okhttp/(?P<version>2\\.[0-9]+\\.[0-9]+)$",
+      "confidence": "medium",
+      "note": "User-Agent constant in com.squareup.okhttp.internal.Version.",
+      "verified": "okhttp-2.7.5.jar (Maven Central)",
+      "examples": [{"string": "okhttp/2.7.5", "version": "2.7.5"}],
+      "counterexamples": ["okhttp/3.14.9", "okhttp/2.7"]
+    },
+    {
+      "id": "okhttp3",
+      "source": "dex",
+      "group": "com.squareup.okhttp3",
+      "name": "okhttp",
+      "anchor": "okhttp/",
+      "pattern": "^okhttp/(?P<version>[3-9]\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.]+)?)$",
+      "confidence": "medium",
+      "note": "User-Agent constant (okhttp3.internal.Version in 3.x, folded Kotlin const in 4.x).",
+      "verified": "okhttp-3.14.9.jar and okhttp-4.12.0.jar (Maven Central)",
+      "examples": [
+        {"string": "okhttp/3.14.9", "version": "3.14.9"},
+        {"string": "okhttp/4.12.0", "version": "4.12.0"},
+        {"string": "okhttp/5.0.0-alpha.14", "version": "5.0.0-alpha.14"}
+      ],
+      "counterexamples": ["okhttp/2.7.5", "okhttp/${version}", "Mozilla/5.0 okhttp/4.12.0"]
+    },
+    {
+      "id": "bouncycastle-jdk15on",
+      "source": "dex",
+      "group": "org.bouncycastle",
+      "name": "bcprov-jdk15on",
+      "anchor": "BouncyCastle Security Provider v",
+      "pattern": "^BouncyCastle Security Provider v(?P<version>1\\.(?:[0-6][0-9]|70)(?:\\.[0-9]+)?)$",
+      "confidence": "medium",
+      "note": "Provider info string in BouncyCastleProvider. Releases up to 1.70 were published as bcprov-jdk15on.",
+      "verified": "bcprov-jdk15on-1.70.jar (Maven Central)",
+      "examples": [{"string": "BouncyCastle Security Provider v1.70", "version": "1.70"}],
+      "counterexamples": ["BouncyCastle Security Provider v1.78.1"]
+    },
+    {
+      "id": "bouncycastle-jdk18on",
+      "source": "dex",
+      "group": "org.bouncycastle",
+      "name": "bcprov-jdk18on",
+      "anchor": "BouncyCastle Security Provider v",
+      "pattern": "^BouncyCastle Security Provider v(?P<version>1\\.(?:7[1-9]|[89][0-9])(?:\\.[0-9]+)?)$",
+      "confidence": "medium",
+      "note": "Provider info string in BouncyCastleProvider. Releases from 1.71 are published as bcprov-jdk18on.",
+      "verified": "bcprov-jdk18on-1.78.1.jar (Maven Central)",
+      "examples": [{"string": "BouncyCastle Security Provider v1.78.1", "version": "1.78.1"}],
+      "counterexamples": ["BouncyCastle Security Provider v1.70"]
+    },
+    {
+      "id": "exoplayer",
+      "source": "dex",
+      "group": "com.google.android.exoplayer",
+      "name": "exoplayer-common",
+      "anchor": "ExoPlayerLib/",
+      "pattern": "^ExoPlayerLib/(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.]+)?)$",
+      "confidence": "medium",
+      "note": "ExoPlayerLibraryInfo.VERSION_SLASHY.",
+      "verified": "exoplayer-common-2.19.1.aar (Google Maven)",
+      "examples": [{"string": "ExoPlayerLib/2.19.1", "version": "2.19.1"}],
+      "counterexamples": ["ExoPlayerLib/"]
+    },
+    {
+      "id": "media3",
+      "source": "dex",
+      "group": "androidx.media3",
+      "name": "media3-common",
+      "anchor": "AndroidXMedia3/",
+      "pattern": "^AndroidXMedia3/(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.]+)?)$",
+      "confidence": "medium",
+      "note": "MediaLibraryInfo.VERSION_SLASHY.",
+      "verified": "media3-common-1.4.1.aar (Google Maven)",
+      "examples": [
+        {"string": "AndroidXMedia3/1.4.1", "version": "1.4.1"},
+        {"string": "AndroidXMedia3/1.5.0-rc01", "version": "1.5.0-rc01"}
+      ],
+      "counterexamples": ["AndroidXMedia3/x"]
+    },
+    {
+      "id": "openssl",
+      "source": "native",
+      "name": "openssl",
+      "cpe": "cpe:2.3:a:openssl:openssl",
+      "anchor": "OpenSSL ",
+      "pattern": "^OpenSSL (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+[a-z]{0,2}) +[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}",
+      "confidence": "medium",
+      "note": "OPENSSL_VERSION_TEXT, returned by OpenSSL_version(). Not present in BoringSSL.",
+      "verified": "libcrypto.so.3 (Ubuntu 22.04, OpenSSL 3.0.2)",
+      "examples": [
+        {"string": "OpenSSL 3.0.2 15 Mar 2022", "version": "3.0.2"},
+        {"string": "OpenSSL 1.1.1w  11 Sep 2023", "version": "1.1.1w"}
+      ],
+      "counterexamples": ["OpenSSL 3.0 is great", "OpenSSL %s"]
+    },
+    {
+      "id": "libpng",
+      "source": "native",
+      "name": "libpng",
+      "cpe": "cpe:2.3:a:libpng:libpng",
+      "anchor": "libpng version ",
+      "pattern": "libpng version (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)",
+      "unique": true,
+      "confidence": "medium",
+      "note": "PNG_HEADER_VERSION_STRING / copyright string.",
+      "verified": "libpng16.so.16 (Ubuntu 22.04, libpng 1.6.37)",
+      "examples": [
+        {"string": "libpng version 1.6.37", "version": "1.6.37"},
+        {"string": " libpng version 1.6.37 - April 14, 2019", "version": "1.6.37"}
+      ],
+      "counterexamples": ["libpng version %s"]
+    },
+    {
+      "id": "expat",
+      "source": "native",
+      "name": "expat",
+      "cpe": "cpe:2.3:a:libexpat_project:libexpat",
+      "anchor": "expat_",
+      "pattern": "^expat_(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)$",
+      "confidence": "medium",
+      "note": "XML_ExpatVersion() string.",
+      "verified": "libexpat.so.1 (Ubuntu 22.04, expat 2.4.7)",
+      "examples": [{"string": "expat_2.4.7", "version": "2.4.7"}],
+      "counterexamples": ["expat_config.h"]
+    },
+    {
+      "id": "libcurl",
+      "source": "native",
+      "name": "curl",
+      "cpe": "cpe:2.3:a:haxx:libcurl",
+      "anchor": "CLIENT libcurl ",
+      "pattern": "^CLIENT libcurl (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)$",
+      "confidence": "medium",
+      "note": "Literal built from LIBCURL_VERSION. Depends on build options: absence does not mean curl is absent.",
+      "verified": "libcurl.so.4 (Ubuntu 22.04, curl 7.81.0)",
+      "examples": [{"string": "CLIENT libcurl 7.81.0", "version": "7.81.0"}],
+      "counterexamples": ["libcurl/"]
+    },
+    {
+      "id": "sqlite",
+      "source": "native",
+      "name": "sqlite",
+      "cpe": "cpe:2.3:a:sqlite:sqlite",
+      "anchor": "3.",
+      "pattern": "^(?P<version>3\\.[0-9]{1,2}\\.[0-9]{1,2}(?:\\.[0-9]{1,2})?)$",
+      "requires": ["SQLite format 3"],
+      "unique": true,
+      "confidence": "low",
+      "note": "sqlite3_libversion() returns a bare version string; only trusted next to the database file header marker and when it is the only candidate in the file.",
+      "verified": "libsqlite3.so.0 (Ubuntu 22.04, SQLite 3.37.2)",
+      "examples": [{"string": "3.37.2", "version": "3.37.2"}],
+      "counterexamples": ["3.x", "13.37.2"]
+    },
+    {
+      "id": "zlib",
+      "source": "native",
+      "name": "zlib",
+      "cpe": "cpe:2.3:a:zlib:zlib",
+      "anchor": "1.",
+      "pattern": "^(?P<version>1\\.[0-9]\\.[0-9]{1,2}(?:\\.[0-9])?)$",
+      "requires": ["incorrect header check", "invalid distance too far back"],
+      "unique": true,
+      "confidence": "low",
+      "note": "zlibVersion() returns a bare version string; only trusted next to inflate error messages and when it is the only candidate in the file. Libraries that embed zlib together with another x.y.z version string are skipped as ambiguous.",
+      "verified": "libz.so.1 (Ubuntu 22.04, zlib 1.2.11)",
+      "examples": [
+        {"string": "1.2.11", "version": "1.2.11"},
+        {"string": "1.3.1", "version": "1.3.1"}
+      ],
+      "counterexamples": ["1.6.370", "11.2.11"]
+    }
+  ]
+}

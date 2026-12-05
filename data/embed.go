@@ -1,0 +1,32 @@
+// Package data embeds the rule files shipped inside the jarsight binary.
+//
+// The files are plain JSON so that contributors can add rules without
+// touching Go code. Every rule must be verified against a real artifact
+// and carry examples that the test suite checks.
+package data
+
+import _ "embed"
+
+// Libraries holds libraries.json: version-string rules for DEX files and
+// native libraries.
+//
+//go:embed libraries.json
+var Libraries []byte
+
+// Secrets holds secrets.json: patterns of credentials and sensitive URLs.
+//
+//go:embed secrets.json
+var Secrets []byte
+
+// ExodusTrackers holds exodus-trackers.json: tracker code signatures from
+// the Exodus Privacy database. Unlike the rest of the repository, this file
+// is licensed under the ODbL 1.0; see LICENSE-exodus-trackers.md.
+//
+//go:embed exodus-trackers.json
+var ExodusTrackers []byte
+
+// TweaselTrackers holds tweasel-trackers.json (CC0): the kinds of data that
+// tweasel's TrackHAR has observed each tracker transmit.
+//
+//go:embed tweasel-trackers.json
+var TweaselTrackers []byte
