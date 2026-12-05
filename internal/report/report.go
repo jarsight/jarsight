@@ -25,6 +25,13 @@ type Options struct {
 	ToolVersion string
 	// Color enables ANSI colors in the table format.
 	Color bool
+	// ListComponents lists every component in the table format; by
+	// default the table only counts them. Other formats always include
+	// them.
+	ListComponents bool
+	// ShowWarnings lists the scan warnings in the table format; by default
+	// the table only counts them. Other formats always include them.
+	ShowWarnings bool
 }
 
 // Write renders res in the given format.

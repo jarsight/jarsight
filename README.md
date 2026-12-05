@@ -77,6 +77,8 @@ jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH 
 | `-s`, `--severity` | minimum severity to report: `UNKNOWN` (default, everything), `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`; findings at that level **or above** are reported |
 | `--exit-code` | exit code to return when findings at or above `--severity` are reported (default `0`) |
 | `--offline` | skip the vulnerability lookup, the only network access |
+| `--list-components` | table format: list every detected component (by default the table only counts them) |
+| `--show-warnings` | table format: list the scan warnings (by default the table only counts them) |
 
 Exit codes: `0` success, `1` error (unreadable file, not an APK, failed
 vulnerability lookup...), or the value of `--exit-code` when findings remain

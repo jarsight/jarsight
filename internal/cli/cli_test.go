@@ -169,7 +169,7 @@ func fakeOSV(t *testing.T) *atomic.Int32 {
 func TestScanOfflineMakesNoRequests(t *testing.T) {
 	requests := fakeOSV(t)
 	var stdout, stderr bytes.Buffer
-	if code := Execute(testInfo, []string{"scan", "--offline", fixture.App(t)}, &stdout, &stderr); code != 0 {
+	if code := Execute(testInfo, []string{"scan", "--offline", "--show-warnings", fixture.App(t)}, &stdout, &stderr); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr.String())
 	}
 	if n := requests.Load(); n != 0 {
@@ -201,7 +201,7 @@ func TestScanEndToEnd(t *testing.T) {
 		wantStdout []string
 		wantStderr string
 	}{
-		{"table", []string{"scan", app}, 0,
+		{"table", []string{"scan", "--list-components", app}, 0,
 			[]string{"com.example.demo 1.4.2", "Application is debuggable", "AWS", "Tracker: AppsFlyer", "okhttp", "Exodus Privacy",
 				"CRITICAL    Synthetic OkHttp issue", "com.squareup.okhttp3:okhttp 4.12.0 (fixed in 9.9.9)", "OSV.dev"}, ""},
 		{"json", []string{"scan", "-f", "json", app}, 0, []string{`"schemaVersion": 1`, `"version": "1.2.3"`, `"category": "tracker"`}, ""},

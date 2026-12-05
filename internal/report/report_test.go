@@ -33,22 +33,28 @@ func TestTable(t *testing.T) {
 	tests := []struct {
 		name          string
 		min           finding.Severity
+		list          bool // --list-components and --show-warnings
 		want, notWant []string
 	}{
-		{"all", finding.SeverityUnknown,
+		{"all", finding.SeverityUnknown, true,
 			[]string{"app.apk", "com.example 1.0 (versionCode 3) · minSdk 21 · targetSdk 34", "Findings: 2",
 				"HIGH: 1", "LOW: 1", "Secret", "AKIA…WXYZ", "classes.dex › class x.Y", "JRS-B",
 				"com.squareup.okhttp3:okhttp", "4.12.0", "classes.dex (dex-string, medium)",
 				"Warnings: 1", "classes2.dex: odd", "Credit: Exodus Privacy"},
 			[]string{"\x1b[", "not shown"}},
-		{"threshold", finding.SeverityHigh,
+		{"threshold", finding.SeverityHigh, true,
 			[]string{"Findings: 1", "CRITICAL: 0, HIGH: 1)", "1 findings below HIGH not shown", "okhttp"},
 			[]string{"Tracker: X", "LOW:"}},
+		{"counts only by default", finding.SeverityUnknown, false,
+			[]string{"Findings: 2", "Components: 1 (list them with --list-components)",
+				"Warnings: 1 (show them with --show-warnings)", "Credit: Exodus Privacy"},
+			[]string{"NAME", "classes.dex (dex-string, medium)", "classes2.dex: odd"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var b bytes.Buffer
-			if err := Write(&b, FormatTable, sample(), Options{MinSeverity: tt.min}); err != nil {
+			opts := Options{MinSeverity: tt.min, ListComponents: tt.list, ShowWarnings: tt.list}
+			if err := Write(&b, FormatTable, sample(), opts); err != nil {
 				t.Fatal(err)
 			}
 			out := b.String()
@@ -83,7 +89,7 @@ func TestTableSanitizes(t *testing.T) {
 	res.Components[0].Version = "1.0\r\n9.9"
 	res.Warnings[0].Message = "bad \xff byte"
 	var b bytes.Buffer
-	if err := Write(&b, FormatTable, res, Options{}); err != nil {
+	if err := Write(&b, FormatTable, res, Options{ListComponents: true, ShowWarnings: true}); err != nil {
 		t.Fatal(err)
 	}
 	out := b.String()

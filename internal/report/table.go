@@ -51,10 +51,23 @@ func writeTable(w io.Writer, res *finding.Result, opts Options) error {
 	t := &tableWriter{w: w, color: opts.Color}
 	writeTarget(t, &res.Target)
 	writeFindings(t, res, opts.MinSeverity)
-	writeComponents(t, res.Components)
-	writeWarnings(t, res.Warnings)
-	for _, n := range res.Notices {
-		t.printf("\n%s\n", clean(n))
+	if opts.ListComponents {
+		writeComponents(t, res.Components)
+	} else {
+		t.printf("\n%s (list them with --list-components)\n", t.style(colorBold, fmt.Sprintf("Components: %d", len(res.Components))))
+	}
+	switch {
+	case len(res.Warnings) == 0:
+	case opts.ShowWarnings:
+		writeWarnings(t, res.Warnings)
+	default:
+		t.printf("%s (show them with --show-warnings)\n", t.style(colorBold, fmt.Sprintf("Warnings: %d", len(res.Warnings))))
+	}
+	if len(res.Notices) > 0 {
+		t.printf("\n")
+		for _, n := range res.Notices {
+			t.printf("%s\n", t.style("\x1b[2m", clean(n)))
+		}
 	}
 	return t.err
 }

@@ -27,11 +27,13 @@ var supportedFormats = []string{FormatTable, FormatJSON, FormatSARIF, FormatCycl
 
 // scanFlags holds the raw flag values of the scan command.
 type scanFlags struct {
-	format   string
-	output   string
-	severity string
-	exitCode int
-	offline  bool
+	format         string
+	output         string
+	severity       string
+	exitCode       int
+	offline        bool
+	listComponents bool
+	showWarnings   bool
 }
 
 // scanConfig is the validated configuration of a scan.
@@ -42,6 +44,10 @@ type scanConfig struct {
 	MinSeverity finding.Severity // report findings at or above this level
 	ExitCode    int
 	Offline     bool
+	// Table format only: list components and warnings instead of
+	// counting them.
+	ListComponents bool
+	ShowWarnings   bool
 }
 
 func newScanCommand(info BuildInfo) *cobra.Command {
@@ -74,6 +80,10 @@ func newScanCommand(info BuildInfo) *cobra.Command {
 		"exit code to return when findings at or above --severity are reported (default 0: always succeed)")
 	fl.BoolVar(&f.offline, "offline", false,
 		"do not make any network requests (skips the online vulnerability lookup)")
+	fl.BoolVar(&f.listComponents, "list-components", false,
+		"table format: list every detected component, not just how many there are")
+	fl.BoolVar(&f.showWarnings, "show-warnings", false,
+		"table format: list the scan warnings, not just how many there are")
 	return cmd
 }
 
@@ -117,6 +127,9 @@ func (f *scanFlags) validate(target string) (*scanConfig, error) {
 		MinSeverity: minSeverity,
 		ExitCode:    f.exitCode,
 		Offline:     f.offline,
+
+		ListComponents: f.listComponents,
+		ShowWarnings:   f.showWarnings,
 	}, nil
 }
 
@@ -154,7 +167,8 @@ func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
 		w, color = f, false
 	}
 
-	ropts := report.Options{MinSeverity: cfg.MinSeverity, ToolVersion: info.Version, Color: color}
+	ropts := report.Options{MinSeverity: cfg.MinSeverity, ToolVersion: info.Version, Color: color,
+		ListComponents: cfg.ListComponents, ShowWarnings: cfg.ShowWarnings}
 	if err := report.Write(w, cfg.Format, res, ropts); err != nil {
 		return fmt.Errorf("cannot write report: %w", err)
 	}
