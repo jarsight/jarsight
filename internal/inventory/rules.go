@@ -202,22 +202,34 @@ type ruleMatch struct {
 // results returns the matches that satisfy the rules' conditions, and a
 // description of each discarded ambiguous match.
 func (m *fileMatcher) results() (matches []ruleMatch, ambiguous []string) {
+	// Versions identified by specific rules (e.g. "OpenSSL 3.5.1") are not
+	// candidates for the bare version strings of unique rules (SQLite's
+	// "3.49.1"): a library built with OpenSSL 3.5.1 is not SQLite 3.5.1.
+	claimed := map[string]bool{}
 	for _, r := range m.rules {
-		vs := m.versions[r]
-		if len(vs) == 0 {
-			continue
-		}
-		missing := false
-		for _, req := range r.Requires {
-			if !m.markers[req] {
-				missing = true
+		if !r.Unique && m.satisfied(r) {
+			for v := range m.versions[r] {
+				claimed[v] = true
 			}
 		}
-		if missing {
+	}
+	for _, r := range m.rules {
+		vs := m.versions[r]
+		if len(vs) == 0 || !m.satisfied(r) {
 			continue
 		}
 		if r.Unique && len(vs) > 1 {
-			ambiguous = append(ambiguous, fmt.Sprintf("%s: %d candidate versions; skipped as ambiguous", r.Name, len(vs)))
+			var left []string
+			for v := range vs {
+				if !claimed[v] {
+					left = append(left, v)
+				}
+			}
+			if len(left) != 1 {
+				ambiguous = append(ambiguous, fmt.Sprintf("%s: %d candidate versions; skipped as ambiguous", r.Name, len(vs)))
+				continue
+			}
+			matches = append(matches, ruleMatch{rule: r, version: left[0]})
 			continue
 		}
 		for v := range vs {
@@ -225,4 +237,14 @@ func (m *fileMatcher) results() (matches []ruleMatch, ambiguous []string) {
 		}
 	}
 	return matches, ambiguous
+}
+
+// satisfied reports whether the markers rule r requires were all seen.
+func (m *fileMatcher) satisfied(r *rule) bool {
+	for _, req := range r.Requires {
+		if !m.markers[req] {
+			return false
+		}
+	}
+	return true
 }

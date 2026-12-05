@@ -81,19 +81,20 @@ func (s *scanner) warn(path, format string, args ...any) {
 // check applies every rule to str and records what it finds at path/detail.
 func (s *scanner) check(str []byte, path, detail string) {
 	for _, r := range s.rules {
-		for _, v := range r.find(str) {
-			key := [3]string{r.ID, v, path}
+		for _, m := range r.matches(str) {
+			key := [3]string{r.ID, m.material, path}
 			if s.seen[key] {
 				continue
 			}
 			s.seen[key] = true
-			s.report(r, v, path, detail)
+			s.report(r, m, path, detail)
 		}
 	}
 }
 
-func (s *scanner) report(r *rule, v, path, detail string) {
-	sum := sha256.Sum256([]byte(v))
+func (s *scanner) report(r *rule, m match, path, detail string) {
+	v := m.value
+	sum := sha256.Sum256([]byte(m.material))
 	fp := hex.EncodeToString(sum[:])[:12]
 	shown := v
 	if !r.Public {
@@ -208,7 +209,7 @@ func (s *scanner) scanFiles() {
 			s.warn(e.Name, "cannot read: %v", err)
 			continue
 		}
-		textscan.PrintableRuns(data, minRun, func(run []byte) {
+		textscan.TextRuns(data, minRun, func(run []byte) {
 			s.check(run, e.Name, "")
 		})
 	}

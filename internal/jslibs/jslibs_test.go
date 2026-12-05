@@ -194,3 +194,33 @@ func TestCleanVersionAndTitle(t *testing.T) {
 		t.Errorf("shortTitle(short) = %q", got)
 	}
 }
+
+func TestRequiredLiteral(t *testing.T) {
+	tests := map[string]string{
+		`/\*!? jQuery v([0-9][0-9.a-z_\-]+)`:    " jQuery v",
+		`(?i)jquery v([0-9]+)`:                  "",
+		`(?:jQuery|Zepto) v([0-9]+)`:            "",
+		`\* @license AngularJS v([0-9][0-9.]+)`: "* @license AngularJS v",
+		`a(b)`:                                  "",
+	}
+	for expr, want := range tests {
+		if got := string(requiredLiteral(expr)); got != want {
+			t.Errorf("requiredLiteral(%q) = %q, want %q", expr, got, want)
+		}
+	}
+	// Every embedded pattern still matches its own examples through the
+	// filter: checked indirectly by TestScan; here, that literals exist
+	// for most patterns, or the filter would not help.
+	var with, total int
+	for _, l := range defaultDatabase().Libraries {
+		for _, lit := range l.literals {
+			total++
+			if len(lit) > 0 {
+				with++
+			}
+		}
+	}
+	if with*2 < total {
+		t.Errorf("only %d of %d patterns have a required literal", with, total)
+	}
+}

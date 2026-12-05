@@ -28,3 +28,11 @@ func TestPrintableRuns(t *testing.T) {
 		})
 	}
 }
+
+func TestTextRuns(t *testing.T) {
+	var got []string
+	TextRuns([]byte("\x00-----BEGIN X-----\r\nMIIE\nend\x00ab\x01line\n"), 4, func(b []byte) { got = append(got, string(b)) })
+	if want := []string{"-----BEGIN X-----\r\nMIIE\nend", "line\n"}; !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

@@ -9,15 +9,11 @@ import (
 	"github.com/jarsight/jarsight/internal/finding"
 )
 
-// metaInfAliases maps .version file names that do not follow the
-// "<group>_<artifact>" convention to their Maven coordinates.
-var metaInfAliases = map[string][2]string{
-	"kotlinx_coroutines_core":    {"org.jetbrains.kotlinx", "kotlinx-coroutines-core"},
-	"kotlinx_coroutines_android": {"org.jetbrains.kotlinx", "kotlinx-coroutines-android"},
-	"kotlinx_coroutines_play_services": {
-		"org.jetbrains.kotlinx", "kotlinx-coroutines-play-services",
-	},
-}
+// reCoroutinesModule matches the .version files of kotlinx.coroutines
+// modules, which do not follow the "<group>_<artifact>" convention:
+// kotlinx_coroutines_core, kotlinx_coroutines_play_services... are the
+// artifacts org.jetbrains.kotlinx:kotlinx-coroutines-core and so on.
+var reCoroutinesModule = regexp.MustCompile(`^kotlinx_coroutines_([a-z0-9]+(?:_[a-z0-9]+)*)$`)
 
 // metaInfVersions reads META-INF/<group>_<artifact>.version files, which
 // AndroidX, Material Components and other AAR libraries ship with their
@@ -67,8 +63,8 @@ var reGradleVersionPlaceholder = regexp.MustCompile(`^task ':[A-Za-z0-9:._-]+:wr
 // "core"). Group IDs contain dots and no underscores, so the first
 // underscore separates them from the artifact.
 func splitCoordinates(base string) (group, artifact string, ok bool) {
-	if gav, known := metaInfAliases[base]; known {
-		return gav[0], gav[1], true
+	if m := reCoroutinesModule.FindStringSubmatch(base); m != nil {
+		return "org.jetbrains.kotlinx", "kotlinx-coroutines-" + strings.ReplaceAll(m[1], "_", "-"), true
 	}
 	group, artifact, found := strings.Cut(base, "_")
 	if !found || artifact == "" || !strings.Contains(group, ".") || strings.HasPrefix(group, ".") || strings.HasSuffix(group, ".") {

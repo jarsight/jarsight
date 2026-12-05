@@ -64,9 +64,9 @@
       "group": "com.google.android.exoplayer",
       "name": "exoplayer-common",
       "anchor": "ExoPlayerLib/",
-      "pattern": "^ExoPlayerLib/(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.]+)?)$",
+      "pattern": "(?:^|[^0-9A-Za-z])ExoPlayerLib/(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z]+(?:\\.[0-9A-Za-z]+)*)?)(?:$|[^0-9A-Za-z.-])",
       "confidence": "medium",
-      "note": "ExoPlayerLibraryInfo.VERSION_SLASHY.",
+      "note": "ExoPlayerLibraryInfo.VERSION_SLASHY, also matched inside longer strings (R8 can inline it into log messages).",
       "verified": "exoplayer-common-2.19.1.aar (Google Maven)",
       "examples": [{"string": "ExoPlayerLib/2.19.1", "version": "2.19.1"}],
       "counterexamples": ["ExoPlayerLib/"]
@@ -77,15 +77,16 @@
       "group": "androidx.media3",
       "name": "media3-common",
       "anchor": "AndroidXMedia3/",
-      "pattern": "^AndroidXMedia3/(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.]+)?)$",
+      "pattern": "(?:^|[^0-9A-Za-z])AndroidXMedia3/(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z]+(?:\\.[0-9A-Za-z]+)*)?)(?:$|[^0-9A-Za-z.-])",
       "confidence": "medium",
-      "note": "MediaLibraryInfo.VERSION_SLASHY.",
+      "note": "MediaLibraryInfo.VERSION_SLASHY. R8 can inline it into a log message, so it is matched inside longer strings too.",
       "verified": "media3-common-1.4.1.aar (Google Maven)",
       "examples": [
         {"string": "AndroidXMedia3/1.4.1", "version": "1.4.1"},
-        {"string": "AndroidXMedia3/1.5.0-rc01", "version": "1.5.0-rc01"}
+        {"string": "AndroidXMedia3/1.5.0-rc01", "version": "1.5.0-rc01"},
+        {"string": " [AndroidXMedia3/1.10.0] [", "version": "1.10.0"}
       ],
-      "counterexamples": ["AndroidXMedia3/x"]
+      "counterexamples": ["AndroidXMedia3/x", "MyAndroidXMedia3/1.0.0", "AndroidXMedia3/1.0.0.1"]
     },
     {
       "id": "openssl",

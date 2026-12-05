@@ -196,8 +196,10 @@ sends.
 Jarsight is a static analyzer. In particular:
 
 - Obfuscated or relocated code (e.g. a tracker SDK renamed by R8) may not be
-  recognized, and some libraries, such as recent Firebase SDKs, carry no
-  version string at all. An empty result is not proof of absence.
+  recognized, and many libraries (jsoup, Glide, RxJava, Guava, recent
+  Firebase SDKs...) carry no version string at all, so they are not listed.
+  In tests with open source apps, Jarsight found about two thirds of the
+  libraries they declare. An empty result is not proof of absence.
 - Only the DEX files Android loads (`classes*.dex`) are analyzed; code
   loaded at runtime from assets or the network is not.
 - Native libraries are inventoried but not looked up in OSV; their CPE lets

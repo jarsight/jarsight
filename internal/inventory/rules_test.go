@@ -176,6 +176,15 @@ func TestStringDetectors(t *testing.T) {
 			wantWarnings: []string{"zlib: 2 candidate versions"},
 		},
 		{
+			// SQLCipher builds OpenSSL in: its bare "3.5.1" is OpenSSL's.
+			name: "versions claimed by specific rules are not candidates",
+			apk: func() *apkgen.APK {
+				return apkgen.New().AddStored("lib/arm64-v8a/libsqlcipher.so",
+					elf("3.49.1", "3.5.1", "OpenSSL 3.5.1 1 Jul 2025", "SQLite format 3"))
+			},
+			want: []string{"pkg:generic/openssl@3.5.1", "pkg:generic/sqlite@3.49.1"},
+		},
+		{
 			name: "native strings in DEX and DEX strings in native code are not mixed",
 			apk: func() *apkgen.APK {
 				return apkgen.New().

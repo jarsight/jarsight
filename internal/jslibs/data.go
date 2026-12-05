@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"regexp/syntax"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,6 +40,9 @@ type Library struct {
 
 	filename []*regexp.Regexp
 	content  []*regexp.Regexp
+	// literals[i] is a string every match of content[i] contains, checked
+	// first because a substring search is much cheaper than the regexp.
+	literals [][]byte
 }
 
 // Vulnerability is a vulnerable version range of a library.
@@ -96,6 +100,9 @@ func loadDatabase(raw []byte) (*Database, error) {
 		if lib.content, err = compile(lib.Filecontent, false); err != nil {
 			return nil, fmt.Errorf("%s: %w", lib.Name, err)
 		}
+		for _, re := range lib.content {
+			lib.literals = append(lib.literals, requiredLiteral(re.String()))
+		}
 		for _, v := range lib.Vulnerabilities {
 			if v.ID == "" || len(v.Ranges) == 0 {
 				return nil, fmt.Errorf("%s: vulnerability without an ID or ranges", lib.Name)
@@ -144,7 +151,10 @@ func (l *Library) matchFilename(name string) string {
 }
 
 func (l *Library) matchContent(content []byte) string {
-	for _, re := range l.content {
+	for i, re := range l.content {
+		if lit := l.literals[i]; len(lit) > 0 && !bytes.Contains(content, lit) {
+			continue
+		}
 		if m := re.FindSubmatch(content); m != nil {
 			if v := cleanVersion(string(m[1])); v != "" {
 				return v
@@ -164,6 +174,37 @@ func cleanVersion(v string) string {
 		return ""
 	}
 	return v
+}
+
+// requiredLiteral returns the longest case-sensitive literal that every
+// match of expr contains, or nil: the longest literal among the top-level
+// parts of the expression that must all match in sequence.
+func requiredLiteral(expr string) []byte {
+	re, err := syntax.Parse(expr, syntax.Perl)
+	if err != nil {
+		return nil
+	}
+	re = re.Simplify()
+	for re.Op == syntax.OpCapture {
+		re = re.Sub[0]
+	}
+	parts := []*syntax.Regexp{re}
+	if re.Op == syntax.OpConcat {
+		parts = re.Sub
+	}
+	var best []byte
+	for _, p := range parts {
+		for p.Op == syntax.OpCapture {
+			p = p.Sub[0]
+		}
+		if p.Op == syntax.OpLiteral && p.Flags&syntax.FoldCase == 0 && len(string(p.Rune)) > len(best) {
+			best = []byte(string(p.Rune))
+		}
+	}
+	if len(best) < 3 {
+		return nil
+	}
+	return best
 }
 
 func (l *Library) purl(version string) string {

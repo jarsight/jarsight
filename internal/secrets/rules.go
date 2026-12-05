@@ -29,6 +29,7 @@ type rule struct {
 
 	re      *regexp.Regexp
 	sIdx    int
+	mIdx    int // optional group "material", fingerprinted instead of "secret"
 	anchors [][]byte
 	ignore  map[string]bool
 }
@@ -88,6 +89,7 @@ func (r *rule) compile() error {
 	if r.sIdx < 0 {
 		return errors.New(`pattern needs a named group "secret"`)
 	}
+	r.mIdx = re.SubexpIndex("material")
 	for _, a := range r.Anchors {
 		if a == "" {
 			return errors.New("empty anchor")
@@ -115,17 +117,36 @@ func (r *rule) hasAnchor(s []byte) bool {
 	return false
 }
 
-// find returns the secrets s contains according to the rule.
-func (r *rule) find(s []byte) []string {
+// match is a secret found by a rule: the value shown in reports and the
+// material its fingerprint is computed from. They differ for rules such as
+// private keys, where the value is the key type and the material the key.
+type match struct{ value, material string }
+
+// matches returns the secrets s contains according to the rule.
+func (r *rule) matches(s []byte) []match {
 	if !r.hasAnchor(s) {
 		return nil
 	}
-	var out []string
+	var out []match
 	for _, m := range r.re.FindAllSubmatchIndex(s, -1) {
 		v := string(s[m[2*r.sIdx]:m[2*r.sIdx+1]])
-		if !r.ignore[v] {
-			out = append(out, v)
+		if r.ignore[v] {
+			continue
 		}
+		material := v
+		if r.mIdx >= 0 && m[2*r.mIdx] >= 0 {
+			material = string(s[m[2*r.mIdx]:m[2*r.mIdx+1]])
+		}
+		out = append(out, match{v, material})
+	}
+	return out
+}
+
+// find returns the values of the secrets s contains.
+func (r *rule) find(s []byte) []string {
+	var out []string
+	for _, m := range r.matches(s) {
+		out = append(out, m.value)
 	}
 	return out
 }

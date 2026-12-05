@@ -156,7 +156,7 @@ func TestScanLocations(t *testing.T) {
 		DEX("classes.dex", "Lcom/example/Api;", aws, "AKIAIOSFODNN7EXAMPLE", "x"+aws+"x").
 		Resources(tbl, apkgen.TableOptions{}).
 		Add("assets/config.json", []byte(`{"slack": "`+hook+`",
-  "key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEow..."}`)).
+  "key": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun..."}`)).
 		Add("res/raw/mail.properties", []byte("sendgrid="+sendgrid)).
 		AddStored("lib/arm64-v8a/libkeys.so", elf).
 		Add("assets/logo.png", []byte(aws)).
@@ -204,7 +204,7 @@ func TestScanLocations(t *testing.T) {
 
 func TestScanPublicValuesShown(t *testing.T) {
 	fb := example(t, "firebase-database-url")
-	res := scan(t, apkgen.New().DEX("classes.dex", fb, "-----BEGIN PRIVATE KEY-----"))
+	res := scan(t, apkgen.New().DEX("classes.dex", fb, "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj"))
 	if len(res.Findings) != 2 {
 		t.Fatalf("findings = %+v", res.Findings)
 	}
@@ -229,5 +229,29 @@ func TestScanWarnings(t *testing.T) {
 	res := scan(t, apkgen.New().Add("classes.dex", []byte("broken dex file content here")))
 	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0].Message, "DEX string table") {
 		t.Errorf("warnings = %v", res.Warnings)
+	}
+}
+
+// PEM parsers in libraries (Bouncy Castle, OpenSSL...) carry the private key
+// headers as constants: only key material after a header is a finding, and
+// different keys get different fingerprints.
+func TestScanPrivateKeyNeedsMaterial(t *testing.T) {
+	const (
+		key1 = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun"
+		key2 = "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA3Tz2mr7SZiAMfQyuvBjM9OiZ1BjP5CE/Wm/Rr500P"
+	)
+	res := scan(t, apkgen.New().
+		DEX("classes.dex", "-----BEGIN PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----", "-----END RSA PRIVATE KEY-----").
+		Add("assets/a.pem", []byte(key1)).
+		Add("assets/b.pem", []byte(key2)))
+	var fps []string
+	for _, f := range res.Findings {
+		if f.Location.Path == "classes.dex" {
+			t.Errorf("header without key material reported: %+v", f)
+		}
+		fps = append(fps, f.Evidence)
+	}
+	if len(fps) != 2 || fps[0] == fps[1] {
+		t.Errorf("want two findings with different fingerprints, got %q", fps)
 	}
 }

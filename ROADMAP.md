@@ -67,6 +67,13 @@ The checks of `checksec` on every `.so` file: stack protector, NX,
 RELRO, fortified functions. Go's standard library reads ELF files, so no
 new dependency is needed.
 
+### Libraries without a version string
+
+Many libraries leave no version in the APK (jsoup, Glide, RxJava, Guava,
+EventBus...). Recognize them by their package and class names, as the
+tracker signatures do, and list them in the SBOM without a version, or with
+a version range inferred from the classes present.
+
 ### Cleartext URLs
 
 Report `http://` URLs found in code and resources, pointing to specific

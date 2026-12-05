@@ -14,8 +14,10 @@ import (
 	"maps"
 	"path"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
@@ -60,50 +62,42 @@ func Scan(pkg *apk.Package) *Result {
 	scripts := pkg.Match(func(name string) bool {
 		return strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".mjs")
 	})
-	for _, e := range scripts {
-		if e.Size > maxScriptSize {
-			res.Warnings = append(res.Warnings, finding.Warning{Path: e.Name,
-				Message: fmt.Sprintf("JavaScript file too large (%d bytes); not searched for libraries", e.Size)})
-			continue
+	// Hybrid apps can ship thousands of scripts: search them in parallel,
+	// then merge the results in file order so the report is deterministic.
+	perFile := make([]fileResult, len(scripts))
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
+	for i, e := range scripts {
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			perFile[i] = db.searchFile(e)
+		})
+	}
+	wg.Wait()
+	for i, fr := range perFile {
+		name := scripts[i].Name
+		if fr.warning != "" {
+			res.Warnings = append(res.Warnings, finding.Warning{Path: name, Message: fr.warning})
 		}
-		var content []byte
-		for _, lib := range db.Libraries {
-			// The content is more reliable than the file name; the name is
-			// the fallback for minified files without a banner.
-			var version, method string
-			if len(lib.content) > 0 {
-				if content == nil {
-					data, err := e.Read()
-					if err != nil {
-						res.Warnings = append(res.Warnings, finding.Warning{Path: e.Name, Message: fmt.Sprintf("cannot read: %v", err)})
-						break
-					}
-					content = data
-				}
-				version, method = lib.matchContent(content), MethodFileContent
-			}
-			if version == "" {
-				version, method = lib.matchFilename(path.Base(e.Name)), MethodFilename
-			}
-			if version == "" {
-				continue
-			}
+		for _, m := range fr.matches {
 			conf := finding.ConfidenceHigh
-			if method == MethodFilename {
+			if m.method == MethodFilename {
 				conf = finding.ConfidenceMedium // a file name can lie
 			}
-			key := lib.Name + "@" + version
+			ev := finding.Evidence{Method: m.method, Path: name, Confidence: conf}
+			key := m.lib.Name + "@" + m.version
 			if c, ok := found[key]; ok {
-				c.Evidence = append(c.Evidence, finding.Evidence{Method: method, Path: e.Name, Confidence: conf})
+				c.Evidence = append(c.Evidence, ev)
 				continue
 			}
-			libs[key] = lib
+			libs[key] = m.lib
 			found[key] = &finding.Component{
 				Type:     finding.ComponentJavaScript,
-				Name:     lib.Name,
-				Version:  version,
-				PURL:     lib.purl(version),
-				Evidence: []finding.Evidence{{Method: method, Path: e.Name, Confidence: conf}},
+				Name:     m.lib.Name,
+				Version:  m.version,
+				PURL:     m.lib.purl(m.version),
+				Evidence: []finding.Evidence{ev},
 			}
 		}
 	}
@@ -120,6 +114,41 @@ func Scan(pkg *apk.Package) *Result {
 	res.Components = append(res.Components, plugins...)
 	res.Warnings = append(res.Warnings, warnings...)
 	return res
+}
+
+type libMatch struct {
+	lib             *Library
+	version, method string
+}
+
+type fileResult struct {
+	matches []libMatch
+	warning string
+}
+
+// searchFile returns the libraries e contains. The content is more
+// reliable than the file name; the name is the fallback for minified files
+// without a banner.
+func (d *Database) searchFile(e *apk.Entry) fileResult {
+	if e.Size > maxScriptSize {
+		return fileResult{warning: fmt.Sprintf("JavaScript file too large (%d bytes); not searched for libraries", e.Size)}
+	}
+	content, err := e.Read()
+	if err != nil {
+		return fileResult{warning: fmt.Sprintf("cannot read: %v", err)}
+	}
+	var out fileResult
+	base := path.Base(e.Name)
+	for _, lib := range d.Libraries {
+		version, method := lib.matchContent(content), MethodFileContent
+		if version == "" {
+			version, method = lib.matchFilename(base), MethodFilename
+		}
+		if version != "" {
+			out.matches = append(out.matches, libMatch{lib, version, method})
+		}
+	}
+	return out
 }
 
 // findings returns the known vulnerabilities of version comp.Version.
