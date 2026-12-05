@@ -32,6 +32,7 @@ tools such as OWASP Dependency-Track (CycloneDX 1.6).
 - [Limitations](#limitations)
 - [Responsible use](#responsible-use)
 - [Data sources and attribution](#data-sources-and-attribution)
+- [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [Security](#security)
 - [License](#license)
@@ -229,6 +230,12 @@ The bundled tracker data is refreshed before each release with
 `go run ./tools/update-trackers`, and the JavaScript library data with
 `go run ./tools/update-jslibs`; Jarsight never queries the Exodus API or
 Retire.js while scanning.
+
+## Roadmap
+
+Planned checks and integrations (APK signature, more secret rules from
+gitleaks, native library hardening, more frameworks...) are listed in
+[ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 
