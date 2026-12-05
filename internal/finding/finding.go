@@ -3,6 +3,7 @@ package finding
 import (
 	"cmp"
 	"slices"
+	"strings"
 )
 
 // Category groups findings by the analyzer that produced them.
@@ -146,6 +147,32 @@ func (r *Result) Filter(minSeverity Severity) []Finding {
 		}
 	}
 	return out
+}
+
+// Ignore removes the findings whose rule ID, or vulnerability ID or alias
+// (e.g. a CVE), is in ids, compared case-insensitively, and returns how
+// many it removed.
+func (r *Result) Ignore(ids []string) int {
+	if len(ids) == 0 {
+		return 0
+	}
+	match := func(id string) bool {
+		return slices.ContainsFunc(ids, func(x string) bool { return strings.EqualFold(x, id) })
+	}
+	kept := r.Findings[:0]
+	for _, f := range r.Findings {
+		ignored := match(f.RuleID)
+		if v := f.Vulnerability; v != nil && !ignored {
+			ignored = match(v.ID) || slices.ContainsFunc(v.Aliases, match)
+		}
+		if !ignored {
+			kept = append(kept, f)
+		}
+	}
+	n := len(r.Findings) - len(kept)
+	clear(r.Findings[len(kept):])
+	r.Findings = kept
+	return n
 }
 
 // Sort orders findings (most severe first, then by category, rule, path,

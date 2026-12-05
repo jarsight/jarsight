@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -126,6 +127,17 @@ func TestScanFlagsValidate(t *testing.T) {
 		},
 		{name: "negative exit code", mutate: func(f *scanFlags) { f.exitCode = -1 }, wantErr: true},
 		{name: "empty severity", mutate: func(f *scanFlags) { f.severity = "" }, wantErr: true},
+		{
+			name:   "ignored rules",
+			mutate: func(f *scanFlags) { f.ignoreRules = []string{"JRS-MANIFEST-006", " CVE-2021-0341 "} },
+			check: func(t *testing.T, c *scanConfig) {
+				if !slices.Equal(c.IgnoreRules, []string{"JRS-MANIFEST-006", "CVE-2021-0341"}) {
+					t.Errorf("ignore rules = %q", c.IgnoreRules)
+				}
+			},
+		},
+		{name: "invalid ignored rule", mutate: func(f *scanFlags) { f.ignoreRules = []string{"JRS MANIFEST"} }, wantErr: true},
+		{name: "empty ignored rule", mutate: func(f *scanFlags) { f.ignoreRules = []string{""} }, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -208,6 +220,8 @@ func TestScanEndToEnd(t *testing.T) {
 		{"exit code when findings at threshold", []string{"scan", "--exit-code", "3", "--severity", "high", app}, 3, []string{"Findings:"}, ""},
 		{"exit code with critical vulnerability", []string{"scan", "--exit-code", "3", "--severity", "critical", app}, 3, []string{"Findings: 1"}, ""},
 		{"exit code with nothing at threshold", []string{"scan", "--offline", "--exit-code", "3", "--severity", "critical", app}, 0, []string{"Findings: 0"}, ""},
+		{"ignored rule does not fail the job", []string{"scan", "--exit-code", "3", "--severity", "critical", "--ignore-rule", "test-okhttp", app}, 0,
+			[]string{"Findings: 0", "1 findings left out with --ignore-rule test-okhttp."}, ""},
 		{"output file", []string{"scan", "-f", "json", "-o", filepath.Join(dir, "r.json"), app}, 0, nil, ""},
 		{"unwritable output", []string{"scan", "-o", filepath.Join(dir, "missing", "r.txt"), app}, 1, nil, "cannot write report"},
 		{"sarif", []string{"scan", "-f", "sarif", app}, 0, []string{`"version": "2.1.0"`, `"ruleId": "TEST-OKHTTP"`, `"security-severity": "9.5"`}, ""},

@@ -90,6 +90,7 @@ jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH 
 | `--offline` | skip the vulnerability lookup, the only network access |
 | `--list-components` | table format: list every detected component (by default the table only counts them) |
 | `--show-warnings` | table format: list the scan warnings (by default the table only counts them) |
+| `--ignore-rule` | leave out the findings of these rule, advisory or CVE IDs once you have reviewed and accepted them, e.g. `--ignore-rule JRS-MANIFEST-006,CVE-2021-0341` (repeatable). The report says how many findings were left out |
 
 Exit codes: `0` success, `1` error (unreadable file, not an APK, failed
 vulnerability lookup...), or the value of `--exit-code` when findings remain

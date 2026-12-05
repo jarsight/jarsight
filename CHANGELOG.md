@@ -16,7 +16,8 @@ First public pre-release.
 - `jarsight scan` for Android APKs, with table, JSON, SARIF 2.1.0 and
   CycloneDX 1.6 output, `--severity` threshold, `--exit-code` and
   `--offline`. The table lists findings and counts components and warnings;
-  `--list-components` and `--show-warnings` list them too.
+  `--list-components` and `--show-warnings` list them too, and
+  `--ignore-rule` leaves out findings already reviewed and accepted.
 - Hardened APK reader: limits against ZIP bombs, tolerance of tampered
   archives (unknown compression methods, duplicate entries), and warnings
   that reveal anti-analysis tricks.

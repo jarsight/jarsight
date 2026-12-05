@@ -143,3 +143,25 @@ func TestFindingJSON(t *testing.T) {
 		t.Errorf("round trip mismatch: %+v", back)
 	}
 }
+
+func TestResultIgnore(t *testing.T) {
+	r := &Result{Findings: []Finding{
+		{RuleID: "JRS-MANIFEST-006"},
+		{RuleID: "JRS-MANIFEST-002"},
+		{RuleID: "GHSA-aaaa-bbbb-cccc", Vulnerability: &Vulnerability{ID: "GHSA-aaaa-bbbb-cccc", Aliases: []string{"CVE-2024-0001"}}},
+		{RuleID: "GHSA-dddd-eeee-ffff", Vulnerability: &Vulnerability{ID: "GHSA-dddd-eeee-ffff"}},
+	}}
+	if n := r.Ignore([]string{"jrs-manifest-006", "CVE-2024-0001", "JRS-NOPE"}); n != 2 {
+		t.Fatalf("ignored %d, want 2", n)
+	}
+	var left []string
+	for _, f := range r.Findings {
+		left = append(left, f.RuleID)
+	}
+	if want := []string{"JRS-MANIFEST-002", "GHSA-dddd-eeee-ffff"}; !slices.Equal(left, want) {
+		t.Errorf("left %v, want %v", left, want)
+	}
+	if n := r.Ignore(nil); n != 0 {
+		t.Errorf("Ignore(nil) = %d", n)
+	}
+}

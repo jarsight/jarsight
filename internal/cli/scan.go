@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -34,6 +35,7 @@ type scanFlags struct {
 	offline        bool
 	listComponents bool
 	showWarnings   bool
+	ignoreRules    []string
 }
 
 // scanConfig is the validated configuration of a scan.
@@ -48,6 +50,9 @@ type scanConfig struct {
 	// counting them.
 	ListComponents bool
 	ShowWarnings   bool
+	// IgnoreRules are rule, advisory or CVE IDs whose findings are left
+	// out of the report and the exit code.
+	IgnoreRules []string
 }
 
 func newScanCommand(info BuildInfo) *cobra.Command {
@@ -58,7 +63,8 @@ func newScanCommand(info BuildInfo) *cobra.Command {
 		Example: `  jarsight scan app.apk
   jarsight scan --format sarif --output results.sarif app.apk
   jarsight scan --severity high --exit-code 1 app.apk
-  jarsight scan --offline --format cyclonedx app.apk`,
+  jarsight scan --offline --format cyclonedx app.apk
+  jarsight scan --ignore-rule JRS-MANIFEST-006,CVE-2021-0341 app.apk`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.validate(args[0])
@@ -84,8 +90,14 @@ func newScanCommand(info BuildInfo) *cobra.Command {
 		"table format: list every detected component, not just how many there are")
 	fl.BoolVar(&f.showWarnings, "show-warnings", false,
 		"table format: list the scan warnings, not just how many there are")
+	fl.StringSliceVar(&f.ignoreRules, "ignore-rule", nil,
+		"leave out findings of these rule, advisory or CVE IDs, once reviewed and accepted (repeatable or comma-separated)")
 	return cmd
 }
+
+// reRuleID matches the IDs --ignore-rule accepts: Jarsight rules, OSV and
+// Retire.js advisories, CVEs.
+var reRuleID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+$`)
 
 func severityChoices() string {
 	names := make([]string, 0, len(finding.AllSeverities()))
@@ -106,6 +118,14 @@ func (f *scanFlags) validate(target string) (*scanConfig, error) {
 	}
 	if f.exitCode < 0 || f.exitCode > 255 {
 		return nil, fmt.Errorf("invalid --exit-code %d (must be between 0 and 255)", f.exitCode)
+	}
+	var ignore []string
+	for _, id := range f.ignoreRules {
+		id = strings.TrimSpace(id)
+		if !reRuleID.MatchString(id) {
+			return nil, fmt.Errorf("invalid --ignore-rule %q (expected an ID such as JRS-MANIFEST-006, GHSA-xxxx-xxxx-xxxx or CVE-2021-0341)", id)
+		}
+		ignore = append(ignore, id)
 	}
 	output := f.output
 	if output == "-" {
@@ -130,6 +150,7 @@ func (f *scanFlags) validate(target string) (*scanConfig, error) {
 
 		ListComponents: f.listComponents,
 		ShowWarnings:   f.showWarnings,
+		IgnoreRules:    ignore,
 	}, nil
 }
 
@@ -150,6 +171,11 @@ func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
 	res, err := scan.Run(cmd.Context(), cfg.Target, opts)
 	if err != nil {
 		return fmt.Errorf("scan %s: %w", cfg.Target, err)
+	}
+
+	if len(cfg.IgnoreRules) > 0 {
+		n := res.Ignore(cfg.IgnoreRules)
+		res.Notices = append(res.Notices, fmt.Sprintf("%d findings left out with --ignore-rule %s.", n, strings.Join(cfg.IgnoreRules, ",")))
 	}
 
 	w := cmd.OutOrStdout()
