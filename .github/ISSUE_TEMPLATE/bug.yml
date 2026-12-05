@@ -1,0 +1,42 @@
+name: Bug or crash
+description: Jarsight failed, crashed, hung or produced broken output.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Jarsight! Do **not** attach APKs of apps you do not own, and do not paste reports that contain secrets (API keys, private keys...) or details of a closed-source app here: this issue is public. Open source apps (e.g. from F-Droid) are fine to name. For anything sensitive, use [private reporting](https://github.com/jarsight/jarsight/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Jarsight version
+      description: Output of `jarsight version`.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system and architecture, or Docker.
+      placeholder: Ubuntu 24.04 amd64
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      placeholder: jarsight scan -f sarif app.apk
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the error message. Redact anything sensitive.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App (optional)
+      description: Only if it is open source, e.g. an F-Droid package name and version.

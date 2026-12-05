@@ -1,0 +1,42 @@
+name: False positive
+description: Jarsight reported something that is not there or is wrong.
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** attach APKs of apps you do not own, and do not paste reports that contain secrets (API keys, private keys...) or details of a closed-source app here: this issue is public. Open source apps (e.g. from F-Droid) are fine to name. For anything sensitive, use [private reporting](https://github.com/jarsight/jarsight/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Jarsight version
+      description: Output of `jarsight version`.
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule or advisory ID
+      placeholder: JRS-SECRET-PRIVATE-KEY, GHSA-xxxx-xxxx-xxxx...
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: The finding
+      description: Location and evidence as Jarsight printed them. Never paste a full secret.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it wrong?
+      description: For example, the library is not in the app, the version is different, or the string is not a real key.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App (optional)
+      description: Only if it is open source, e.g. an F-Droid package name and version.

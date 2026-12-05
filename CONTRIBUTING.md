@@ -117,6 +117,13 @@ HTML and CSS: no JavaScript, cookies, analytics or third-party resources.
   changelog under "Unreleased".
 - Keep unrelated changes in separate pull requests.
 
+## Continuous integration
+
+Every push to `main` and every pull request runs the checks of `make check`
+on GitHub Actions (`.github/workflows/ci.yml`). Actions are pinned to commit
+hashes; Dependabot proposes updates for them, the Go modules and the Docker
+base images.
+
 ## Releasing (maintainers)
 
 1. Refresh the bundled data (`go run ./tools/update-trackers`,

@@ -20,8 +20,12 @@ tools such as OWASP Dependency-Track (CycloneDX 1.6).
 > The name joins *jar*, the archive format APKs descend from, and *sight*:
 > it looks inside the package.
 
-> **Status:** early development. Version 0.1 has not been released yet, and
-> rule identifiers and the JSON format may still change.
+> [!WARNING]
+> **Alpha.** Jarsight is in early testing: expect false positives and missed
+> libraries, and rule IDs and the JSON format may still change. Try it on
+> your apps and [tell us what it got wrong](https://github.com/jarsight/jarsight/issues/new/choose).
+> Never attach APKs of apps you do not own, or reports with secrets, to a
+> public issue; see [SECURITY.md](SECURITY.md) for private reports.
 
 ## Contents
 

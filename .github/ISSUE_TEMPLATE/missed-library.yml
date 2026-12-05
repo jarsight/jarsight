@@ -1,0 +1,47 @@
+name: Missed or wrong library
+description: Jarsight did not detect a library, or detected the wrong version.
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Many libraries leave no version in the APK, so some misses are expected (see Limitations in the README). Reports that tell us **where the version is** help most.
+
+        Do **not** attach APKs of apps you do not own, and do not paste reports that contain secrets (API keys, private keys...) or details of a closed-source app here: this issue is public. Open source apps (e.g. from F-Droid) are fine to name. For anything sensitive, use [private reporting](https://github.com/jarsight/jarsight/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Jarsight version
+      description: Output of `jarsight version`.
+    validations:
+      required: true
+  - type: input
+    id: library
+    attributes:
+      label: Library and version
+      description: Maven coordinates, npm package or native library.
+      placeholder: com.squareup.okhttp3:okhttp 4.12.0
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How do you know it is in the app?
+      description: For example, the app's build.gradle, a file in the APK (META-INF/..., assets/...), or a version string you found.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - Not detected at all
+        - Detected with the wrong version
+        - Detected without a version
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App (optional)
+      description: Only if it is open source, e.g. an F-Droid package name and version.
