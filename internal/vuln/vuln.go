@@ -1,7 +1,7 @@
 // Package vuln looks up known vulnerabilities of inventory components in
 // OSV.dev (https://osv.dev).
 //
-// Only the ecosystem, package name and version of each Maven component are
+// Only the ecosystem, package name and version of each library are
 // sent; nothing about the scanned application itself.
 package vuln
 
@@ -42,7 +42,7 @@ type Options struct {
 }
 
 // Lookup returns a finding for every known vulnerability of the Maven
-// components with a version. It fails if OSV cannot be queried: a scan
+// libraries and Cordova plugins (npm packages) with a version. It fails if OSV cannot be queried: a scan
 // that silently missed vulnerabilities would look clean.
 func Lookup(ctx context.Context, comps []finding.Component, opts Options) ([]finding.Finding, error) {
 	c := &client{
@@ -67,14 +67,12 @@ func Lookup(ctx context.Context, comps []finding.Component, opts Options) ([]fin
 	var targets []finding.Component
 	var queries []osvQuery
 	for _, comp := range comps {
-		if comp.Type != finding.ComponentLibrary || comp.Group == "" || comp.Version == "" {
+		pkg, ok := osvPackageOf(comp)
+		if !ok {
 			continue
 		}
 		targets = append(targets, comp)
-		queries = append(queries, osvQuery{
-			Package: osvPackage{Ecosystem: "Maven", Name: comp.Group + ":" + comp.Name},
-			Version: comp.Version,
-		})
+		queries = append(queries, osvQuery{Package: pkg, Version: comp.Version})
 	}
 	if len(queries) == 0 {
 		return nil, nil
@@ -98,7 +96,7 @@ func Lookup(ctx context.Context, comps []finding.Component, opts Options) ([]fin
 				continue
 			}
 			seen[ref.ID] = true
-			out = append(out, toFinding(v, comp, queries[i].Package.Name))
+			out = append(out, toFinding(v, comp, queries[i].Package))
 		}
 	}
 	return out, nil
@@ -159,8 +157,9 @@ func fetchAll(ctx context.Context, c *client, ch *cache, refs [][]osvRef, worker
 	return records, nil
 }
 
-func toFinding(v *osvVuln, comp finding.Component, pkgName string) finding.Finding {
-	fixed := fixedVersions(v, pkgName)
+func toFinding(v *osvVuln, comp finding.Component, pkg osvPackage) finding.Finding {
+	pkgName := pkg.Name
+	fixed := fixedVersions(v, pkg)
 	evidence := fmt.Sprintf("%s %s", pkgName, comp.Version)
 	if len(fixed) > 0 {
 		evidence += " (fixed in " + strings.Join(fixed, ", ") + ")"
@@ -223,10 +222,10 @@ func severity(v *osvVuln) finding.Severity {
 	return finding.SeverityUnknown
 }
 
-func fixedVersions(v *osvVuln, pkgName string) []string {
+func fixedVersions(v *osvVuln, pkg osvPackage) []string {
 	var out []string
 	for _, a := range v.Affected {
-		if a.Package.Ecosystem != "Maven" || a.Package.Name != pkgName {
+		if a.Package.Ecosystem != pkg.Ecosystem || a.Package.Name != pkg.Name {
 			continue
 		}
 		for _, r := range a.Ranges {
@@ -275,3 +274,18 @@ func truncate(s string, n int) string {
 }
 
 func utf8RuneStart(b byte) bool { return b&0xC0 != 0x80 }
+
+// osvPackageOf returns the OSV package of the components OSV is queried
+// for. JavaScript libraries are not: Retire.js data covers them offline.
+func osvPackageOf(comp finding.Component) (osvPackage, bool) {
+	if comp.Version == "" {
+		return osvPackage{}, false
+	}
+	switch {
+	case comp.Type == finding.ComponentLibrary && comp.Group != "":
+		return osvPackage{Ecosystem: "Maven", Name: comp.Group + ":" + comp.Name}, true
+	case comp.Type == finding.ComponentCordovaPlugin:
+		return osvPackage{Ecosystem: "npm", Name: comp.Name}, true
+	}
+	return osvPackage{}, false
+}

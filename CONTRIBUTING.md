@@ -79,9 +79,12 @@ binary. The tests load every rule and run its examples and counterexamples.
   and have one character escaped as `\uXXXX` in the raw JSON, so that the
   repository never triggers secret scanners. Tests read the examples from the
   file; never write a secret literally in Go code.
-- **Trackers** (`data/exodus-trackers.json`, `data/tweasel-trackers.json`):
-  do not edit by hand. They are regenerated from their sources with
-  `go run ./tools/update-trackers`. Corrections to tracker signatures belong
+- **Trackers** (`data/exodus-trackers.json`, `data/tweasel-trackers.json`)
+  and **JavaScript libraries** (`data/retire-jslibs.json`): do not edit by
+  hand. They are regenerated from their sources with
+  `go run ./tools/update-trackers` and `go run ./tools/update-jslibs`.
+  Corrections to JavaScript library patterns belong upstream, in
+  [Retire.js](https://github.com/RetireJS/retire.js). Corrections to tracker signatures belong
   upstream, in the [Exodus Privacy ETIP](https://etip.exodus-privacy.eu.org).
 
 ## Licenses of dependencies and data

@@ -30,3 +30,10 @@ var ExodusTrackers []byte
 //
 //go:embed tweasel-trackers.json
 var TweaselTrackers []byte
+
+// RetireJSLibs holds retire-jslibs.json (Apache-2.0): patterns that
+// recognize JavaScript libraries and their versions, and their known
+// vulnerabilities, from Retire.js. See LICENSE-retirejs.md.
+//
+//go:embed retire-jslibs.json
+var RetireJSLibs []byte

@@ -12,6 +12,7 @@ import (
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
 	"github.com/jarsight/jarsight/internal/inventory"
+	"github.com/jarsight/jarsight/internal/jslibs"
 	"github.com/jarsight/jarsight/internal/manifest"
 	"github.com/jarsight/jarsight/internal/secrets"
 	"github.com/jarsight/jarsight/internal/trackers"
@@ -97,6 +98,18 @@ func Run(ctx context.Context, path string, opts Options) (*finding.Result, error
 			res.Warnings = append(res.Warnings, sec.Warnings...)
 		}
 	})
+	usedRetire := false
+	analyzer("javascript", func() func() {
+		js := jslibs.Scan(pkg)
+		return func() {
+			res.Components = append(res.Components, js.Components...)
+			res.Findings = append(res.Findings, js.Findings...)
+			res.Warnings = append(res.Warnings, js.Warnings...)
+			usedRetire = slices.ContainsFunc(js.Components, func(c finding.Component) bool {
+				return c.Type == finding.ComponentJavaScript
+			})
+		}
+	})
 	analyzer("trackers", func() func() {
 		trk := trackers.Scan(pkg)
 		return func() {
@@ -111,9 +124,12 @@ func Run(ctx context.Context, path string, opts Options) (*finding.Result, error
 		res.Warnings = append(res.Warnings, finding.Warning{Path: w.Entry, Message: w.Message})
 	}
 	res.Notices = []string{trackers.Attribution()}
+	if usedRetire {
+		res.Notices = append(res.Notices, jslibs.Attribution())
+	}
 
 	if opts.Offline {
-		res.Warnings = append(res.Warnings, finding.Warning{Message: "vulnerability lookup skipped (--offline)"})
+		res.Warnings = append(res.Warnings, finding.Warning{Message: "online vulnerability lookup skipped (--offline); only JavaScript libraries were checked, with built-in data"})
 	} else {
 		vulns, err := vuln.Lookup(ctx, res.Components, opts.Vuln)
 		if err != nil {

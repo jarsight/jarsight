@@ -83,11 +83,12 @@ h3 { font-size: 1.05rem; margin: 0 0 4px; }
 @keyframes lit { 0% { opacity: 0; } 4% { opacity: 1; } 30% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes pop { 0% { opacity: .35; transform: scale(.96); } 3% { opacity: 1; transform: scale(1.08); } 8%, 70% { opacity: 1; transform: scale(1); } 90%, 100% { opacity: .35; transform: scale(.96); } }
 .r1::before, .r1 .t { animation-delay: 0.55s; }
-.r2::before, .r2 .t { animation-delay: 1.53s; }
-.r3::before, .r3 .t { animation-delay: 2.51s; }
-.r4::before, .r4 .t { animation-delay: 3.49s; }
-.r5::before, .r5 .t { animation-delay: 4.47s; }
-.r6::before, .r6 .t { animation-delay: 5.45s; }
+.r2::before, .r2 .t { animation-delay: 1.39s; }
+.r3::before, .r3 .t { animation-delay: 2.23s; }
+.r4::before, .r4 .t { animation-delay: 3.07s; }
+.r5::before, .r5 .t { animation-delay: 3.91s; }
+.r6::before, .r6 .t { animation-delay: 4.75s; }
+.r7::before, .r7 .t { animation-delay: 5.59s; }
 
 
 /* Workflow: animated terminal */

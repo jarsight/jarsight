@@ -25,5 +25,8 @@ versions may contain breaking changes).
 - Detection of hard-coded secrets, redacted and fingerprinted in reports.
 - Detection of tracking SDKs with the Exodus Privacy signatures, enriched
   with tweasel data on what they transmit.
+- Hybrid apps: JavaScript libraries recognized with the Retire.js patterns,
+  with their known vulnerabilities (offline too), and Cordova plugins
+  checked in OSV.dev as npm packages.
 - Sanitization of all text taken from scanned apps before it reaches the
   terminal.

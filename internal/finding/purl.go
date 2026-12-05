@@ -15,6 +15,15 @@ func GenericPURL(name, version string) string {
 	return buildPURL("generic", "", name, version)
 }
 
+// NPMPURL returns an npm package URL, e.g. pkg:npm/jquery@3.7.1 or
+// pkg:npm/%40angular/core@17.0.0 for a scoped package.
+func NPMPURL(name, version string) string {
+	if scope, pkg, ok := strings.Cut(name, "/"); ok && strings.HasPrefix(scope, "@") {
+		return buildPURL("npm", scope, pkg, version)
+	}
+	return buildPURL("npm", "", name, version)
+}
+
 func buildPURL(typ, namespace, name, version string) string {
 	var b strings.Builder
 	b.WriteString("pkg:")

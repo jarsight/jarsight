@@ -104,6 +104,9 @@ var techniques = map[string]cdx.EvidenceIdentityTechnique{
 	"properties":       cdx.EvidenceIdentityTechniqueManifestAnalysis,
 	"dex-string":       cdx.EvidenceIdentityTechniqueBinaryAnalysis,
 	"native-string":    cdx.EvidenceIdentityTechniqueBinaryAnalysis,
+	"js-filename":      cdx.EvidenceIdentityTechniqueFilename,
+	"js-content":       cdx.EvidenceIdentityTechniqueSourceCodeAnalysis,
+	"cordova-plugins":  cdx.EvidenceIdentityTechniqueManifestAnalysis,
 }
 
 var confidences = map[finding.Confidence]float32{

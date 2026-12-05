@@ -328,3 +328,27 @@ func TestLookupRetriesAndErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestOSVPackageOf(t *testing.T) {
+	tests := []struct {
+		name string
+		comp finding.Component
+		want osvPackage
+		ok   bool
+	}{
+		{"maven", finding.Component{Type: finding.ComponentLibrary, Group: "com.squareup.okhttp3", Name: "okhttp", Version: "4.12.0"},
+			osvPackage{Ecosystem: "Maven", Name: "com.squareup.okhttp3:okhttp"}, true},
+		{"cordova plugin", finding.Component{Type: finding.ComponentCordovaPlugin, Name: "cordova-plugin-file", Version: "7.0.0"},
+			osvPackage{Ecosystem: "npm", Name: "cordova-plugin-file"}, true},
+		{"no version", finding.Component{Type: finding.ComponentCordovaPlugin, Name: "cordova-plugin-file"}, osvPackage{}, false},
+		{"library without group", finding.Component{Type: finding.ComponentLibrary, Name: "variant", Version: "1.0"}, osvPackage{}, false},
+		{"javascript uses built-in data", finding.Component{Type: finding.ComponentJavaScript, Name: "jquery", Version: "1.12.4"}, osvPackage{}, false},
+		{"native", finding.Component{Type: finding.ComponentNative, Name: "openssl", Version: "1.1.1w"}, osvPackage{}, false},
+	}
+	for _, tt := range tests {
+		got, ok := osvPackageOf(tt.comp)
+		if got != tt.want || ok != tt.ok {
+			t.Errorf("%s: got %+v, %v", tt.name, got, ok)
+		}
+	}
+}

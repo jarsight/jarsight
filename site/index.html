@@ -62,7 +62,7 @@
       <figure class="diagram">
         <svg viewBox="0 0 1000 400" role="img" aria-labelledby="dg-title dg-desc">
           <title id="dg-title">How Jarsight connects to other tools</title>
-          <desc id="dg-desc">An APK goes into jarsight scan, which checks the manifest, the library inventory, secrets and trackers. It asks OSV.dev about the libraries it found, and writes reports for the terminal, GitHub code scanning, Dependency-Track, CI pipelines and custom scripts.</desc>
+          <desc id="dg-desc">An APK goes into jarsight scan, which checks the manifest, the library inventory (including JavaScript libraries in hybrid apps), secrets and trackers. It asks OSV.dev about the libraries it found, and writes reports for the terminal, GitHub code scanning, Dependency-Track, CI pipelines and custom scripts.</desc>
 
           <!-- connectors -->
           <path class="wire" d="M170 205 H330"/>
@@ -172,16 +172,24 @@
         </div>
 
         <div class="row r5">
+          <div class="path"><span class="tree">├─</span> assets/www/*.js</div>
+          <div class="what"><h3>Web code</h3>
+            <p>In hybrid apps (Cordova, Capacitor, Ionic), JavaScript libraries such as jQuery or moment, recognized with
+              <a href="https://github.com/RetireJS/retire.js">Retire.js</a> patterns along with their known vulnerabilities, and Cordova plugins with their exact versions.</p></div>
+          <div class="tags"><span class="t med">jquery 1.12.4</span><span class="t">cordova-plugin-file</span></div>
+        </div>
+
+        <div class="row r6">
           <div class="path"><span class="tree">└─</span> META-INF/ · *.properties</div>
           <div class="what"><h3>Build metadata</h3>
             <p>Versions of AndroidX, Kotlin, Google Play services and Firebase recorded at build time.</p></div>
           <div class="tags"><span class="t">androidx.core 1.13.1</span></div>
         </div>
 
-        <div class="row r6 osv">
+        <div class="row r7 osv">
           <div class="path"><span class="tree">⇢</span> OSV.dev</div>
           <div class="what"><h3>Known vulnerabilities</h3>
-            <p>Every library with a version is checked against OSV.dev, with severity, fixed version and references.</p></div>
+            <p>Every library and Cordova plugin with a version is checked against OSV.dev, with severity, fixed version and references. JavaScript libraries are checked offline with the Retire.js data.</p></div>
           <div class="tags"><span class="t high">GHSA-3cqm-mf7h-prrj</span></div>
         </div>
       </div>
@@ -244,6 +252,7 @@
     <p><a href="https://github.com/jarsight/jarsight">GitHub</a> · Apache License 2.0</p>
     <p class="small">Tracker signatures from the <a href="https://reports.exodus-privacy.eu.org">Exodus Privacy</a>
       tracker database (Open Database License), enriched with <a href="https://www.tweasel.org">tweasel</a> data (CC0).
+      JavaScript library data from <a href="https://github.com/RetireJS/retire.js">Retire.js</a> (Apache License 2.0).
       Vulnerability data from <a href="https://osv.dev">OSV.dev</a>. This website has no cookies, analytics or JavaScript.</p>
   </footer>
 </body>

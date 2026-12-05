@@ -65,6 +65,11 @@ type ComponentType string
 const (
 	ComponentLibrary ComponentType = "library" // JVM library (Maven coordinates)
 	ComponentNative  ComponentType = "native"  // native shared library (.so)
+	// ComponentJavaScript is a JavaScript library bundled as a file, as in
+	// hybrid apps (Cordova, Capacitor, React Native...).
+	ComponentJavaScript ComponentType = "javascript"
+	// ComponentCordovaPlugin is a Cordova plugin, an npm package.
+	ComponentCordovaPlugin ComponentType = "cordova-plugin"
 )
 
 // Confidence expresses how reliable a component detection is.

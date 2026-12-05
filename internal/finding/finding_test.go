@@ -18,6 +18,8 @@ func TestPURL(t *testing.T) {
 		{"maven escapes", MavenPURL("g", "a b", "1.0+build@x"), "pkg:maven/g/a%20b@1.0%2Bbuild%40x"},
 		{"generic", GenericPURL("openssl", "3.0.13"), "pkg:generic/openssl@3.0.13"},
 		{"generic tilde kept", GenericPURL("sqlite", "3.45.0~rc1"), "pkg:generic/sqlite@3.45.0~rc1"},
+		{"npm", NPMPURL("jquery", "1.12.4"), "pkg:npm/jquery@1.12.4"},
+		{"npm scoped", NPMPURL("@havesource/cordova-plugin-push", "4.0.0"), "pkg:npm/%40havesource/cordova-plugin-push@4.0.0"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

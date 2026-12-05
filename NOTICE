@@ -16,6 +16,15 @@ binary are in THIRD_PARTY_NOTICES.md.
   from tweasel's TrackHAR adapters (https://github.com/tweaselORG/TrackHAR),
   dedicated to the public domain under CC0 1.0.
 
+- data/retire-jslibs.json: JavaScript library patterns and vulnerabilities
+  derived from the Retire.js repository
+  (https://github.com/RetireJS/retire.js), licensed under the Apache
+  License 2.0. Its NOTICE reads:
+
+    Copyright 2018 Erlend Oftedal
+
+  See data/LICENSE-retirejs.md.
+
 - github.com/CycloneDX/cyclonedx-go (Apache License 2.0), whose NOTICE
   reads:
 

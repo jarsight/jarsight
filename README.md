@@ -96,8 +96,8 @@ Environment variables:
 
 Jarsight analyzes the APK locally. The **only** network access is the
 vulnerability lookup in [OSV.dev](https://osv.dev), and for it Jarsight sends
-**only the ecosystem, name and version of each detected Maven library**, for
-example:
+**only the ecosystem, name and version of each detected Maven library and
+Cordova plugin**, for example:
 
 ```json
 {"package": {"ecosystem": "Maven", "name": "com.squareup.okhttp3:okhttp"}, "version": "3.12.0"}
@@ -109,7 +109,8 @@ and the rest of the results are **never** sent anywhere. Details are cached
 locally, so repeated scans download only what changed.
 
 With `--offline`, Jarsight makes no network requests at all, and the report
-says that the vulnerability lookup was skipped.
+says that the online vulnerability lookup was skipped. JavaScript libraries
+are still checked, with the Retire.js data built into the binary.
 
 If the lookup fails, the scan fails instead of producing a report that looks
 clean; use `--offline` to scan without it.
@@ -141,10 +142,21 @@ the evidence of where it was found and with what confidence. Every detection
 rule in [`data/libraries.json`](data/libraries.json) records the real
 artifact it was verified against.
 
+### Hybrid apps (Cordova, Capacitor, Ionic...)
+
+Apps built with web technologies keep most of their code as JavaScript files
+in `assets/`. Jarsight recognizes the JavaScript libraries among them (jQuery,
+jQuery UI, AngularJS, lodash, moment, Bootstrap and about 70 more) by their
+content or file name, with the patterns of [Retire.js](https://github.com/RetireJS/retire.js),
+and reads the Cordova plugins and their exact versions from
+`assets/www/cordova_plugins.js`.
+
 ### Vulnerabilities
 
-Known vulnerabilities of Maven libraries, from OSV.dev, with aliases (CVE
-IDs), CVSS score, CWE and the versions that fix them.
+Known vulnerabilities of Maven libraries and Cordova plugins (npm packages),
+from OSV.dev, with aliases (CVE IDs), CVSS score, CWE and the versions that
+fix them. Vulnerabilities of JavaScript libraries come from the Retire.js
+data built into Jarsight, so they are reported offline too.
 
 ### Secrets
 
@@ -203,6 +215,7 @@ Jarsight is a static analyzer. In particular:
 |---|---|---|
 | Tracker code signatures ([`data/exodus-trackers.json`](data/exodus-trackers.json)) | [Exodus Privacy](https://reports.exodus-privacy.eu.org) tracker database (ETIP) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) / [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) |
 | Data transmitted by trackers ([`data/tweasel-trackers.json`](data/tweasel-trackers.json)) | [tweasel TrackHAR](https://github.com/tweaselORG/TrackHAR) | CC0 1.0 |
+| JavaScript library patterns and their vulnerabilities ([`data/retire-jslibs.json`](data/retire-jslibs.json)) | [Retire.js](https://github.com/RetireJS/retire.js), Copyright 2018 Erlend Oftedal | [Apache-2.0](data/LICENSE-retirejs.md) |
 | Vulnerabilities (queried at scan time, not bundled) | [OSV.dev](https://osv.dev), mostly from the [GitHub Advisory Database](https://github.com/github/advisory-database) | CC-BY 4.0 for the GitHub Advisory Database; other sources under their own terms |
 
 Tracker signatures from the Exodus Privacy tracker database
@@ -213,8 +226,9 @@ are distributed under the ODbL; see
 produced by Jarsight reproduce these credits.
 
 The bundled tracker data is refreshed before each release with
-`go run ./tools/update-trackers`; Jarsight never queries the Exodus API while
-scanning.
+`go run ./tools/update-trackers`, and the JavaScript library data with
+`go run ./tools/update-jslibs`; Jarsight never queries the Exodus API or
+Retire.js while scanning.
 
 ## Contributing
 
