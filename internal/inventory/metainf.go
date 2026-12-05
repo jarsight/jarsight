@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/jarsight/jarsight/internal/apk"
@@ -43,12 +44,24 @@ func (c *collector) metaInfVersion(e *apk.Entry) {
 	}
 	version, _, _ := strings.Cut(strings.TrimSpace(string(data)), "\n")
 	version = strings.TrimSpace(version)
+	if reGradleVersionPlaceholder.MatchString(version) {
+		// The library is there; its build just failed to record the
+		// version. Report it without one.
+		c.add(group, artifact, "", MethodMetaInfVersion, e.Name, finding.ConfidenceHigh)
+		return
+	}
 	if !validVersion(version) {
 		c.warn(e.Name, "invalid version %q", truncate(version, 40))
 		return
 	}
 	c.add(group, artifact, version, MethodMetaInfVersion, e.Name, finding.ConfidenceHigh)
 }
+
+// reGradleVersionPlaceholder matches what some AndroidX releases (for
+// example lifecycle 2.6.x and arch.core 2.2.0) wrote instead of their
+// version, because of a bug in their Gradle build: "task
+// ':lifecycle:lifecycle-runtime:writeVersionFile' property 'version'".
+var reGradleVersionPlaceholder = regexp.MustCompile(`^task ':[A-Za-z0-9:._-]+:writeVersionFile' property 'version'$`)
 
 // splitCoordinates turns "androidx.core_core" into ("androidx.core",
 // "core"). Group IDs contain dots and no underscores, so the first

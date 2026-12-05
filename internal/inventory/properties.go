@@ -17,6 +17,17 @@ var propertiesGroups = []struct {
 	{"transport-", "com.google.android.datatransport"},
 }
 
+// playCoreClients are the Play Core libraries (com.google.android.play),
+// whose "client" names have no common prefix.
+var playCoreClients = map[string]bool{
+	"core": true, "core-common": true, "core-ktx": true,
+	"review": true, "review-ktx": true,
+	"app-update": true, "app-update-ktx": true,
+	"asset-delivery": true, "asset-delivery-ktx": true,
+	"feature-delivery": true, "feature-delivery-ktx": true,
+	"integrity": true,
+}
+
 // rootProperties reads the <client>.properties files that Google libraries
 // place at the root of the APK, e.g. play-services-basement.properties:
 //
@@ -55,6 +66,9 @@ func (c *collector) rootProperties() {
 				group = g.group
 				break
 			}
+		}
+		if playCoreClients[client] {
+			group = "com.google.android.play"
 		}
 		if group == "" {
 			conf = finding.ConfidenceMedium // version is reliable, coordinates are not
