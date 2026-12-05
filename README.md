@@ -39,8 +39,18 @@ tools such as OWASP Dependency-Track (CycloneDX 1.6).
 
 ## Install
 
-Until the first release is published, build from source with
-[Go](https://go.dev/dl/) 1.27 or later:
+Download the archive for your system from the
+[releases page](https://github.com/jarsight/jarsight/releases), check it
+against the `checksums.txt` file of the release, and put `jarsight` in your
+`PATH`:
+
+```sh
+sha256sum --ignore-missing -c jarsight_*_checksums.txt
+tar xzf jarsight_*_linux_amd64.tar.gz jarsight
+./jarsight version
+```
+
+Or build from source with [Go](https://go.dev/dl/) 1.27 or later:
 
 ```sh
 git clone https://github.com/jarsight/jarsight.git

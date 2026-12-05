@@ -116,3 +116,18 @@ HTML and CSS: no JavaScript, cookies, analytics or third-party resources.
 - Update the README when flags, output or detections change, and the
   changelog under "Unreleased".
 - Keep unrelated changes in separate pull requests.
+
+## Releasing (maintainers)
+
+1. Refresh the bundled data (`go run ./tools/update-trackers`,
+   `go run ./tools/update-jslibs`) and run `make check`.
+2. Move the "Unreleased" entries of CHANGELOG.md under the new version and
+   date, and commit.
+3. Try the release locally with `make snapshot` (needs
+   [GoReleaser](https://goreleaser.com)); nothing is published.
+4. Create a signed tag (`git tag -s v0.1.0-alpha.1 -m v0.1.0-alpha.1`) and
+   push it.
+5. Run `goreleaser release --clean --release-notes <notes>` with a
+   `GITHUB_TOKEN`. The release is created as a draft: review the assets and
+   notes, then publish it.
+6. Update the version shown on the website (`site/index.html`).

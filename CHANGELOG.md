@@ -7,6 +7,10 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - not released yet
+
+First public pre-release.
+
 ### Added
 
 - `jarsight scan` for Android APKs, with table, JSON, SARIF 2.1.0 and

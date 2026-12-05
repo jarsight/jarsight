@@ -28,7 +28,7 @@ LABEL org.opencontainers.image.title="jarsight" \
 
 COPY --from=build /out/jarsight /usr/local/bin/jarsight
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /usr/share/doc/jarsight/
-COPY data/LICENSE-exodus-trackers.md /usr/share/doc/jarsight/
+COPY data/LICENSE-exodus-trackers.md data/LICENSE-retirejs.md /usr/share/doc/jarsight/
 
 # Mount the directory with the APK here: docker run -v "$PWD:/work" ...
 WORKDIR /work

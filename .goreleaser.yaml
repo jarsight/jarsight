@@ -1,0 +1,68 @@
+# GoReleaser configuration: https://goreleaser.com
+#
+# Local dry run, nothing is published:
+#   goreleaser release --snapshot --clean     (or: make snapshot)
+#
+# Release (maintainers only), from a signed, pushed tag such as v0.1.0-alpha.1:
+#   GITHUB_TOKEN=... goreleaser release --clean --release-notes <notes.md>
+#
+# The GitHub release is created as a draft, to be reviewed and published by
+# hand. Tags with a pre-release suffix (-alpha.1, -rc.1...) are marked as
+# pre-releases automatically.
+version: 2
+
+project_name: jarsight
+
+before:
+  hooks:
+    - go mod verify
+    - go run ./tools/third-party-notices -check
+
+builds:
+  - id: jarsight
+    main: ./cmd/jarsight
+    binary: jarsight
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }} -X main.date={{ .CommitDate }}
+    # Reproducible builds: same source, same binary.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: jarsight
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - NOTICE
+      - THIRD_PARTY_NOTICES.md
+      - README.md
+      - CHANGELOG.md
+      - data/LICENSE-*.md
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
+
+changelog:
+  # Release notes come from CHANGELOG.md (--release-notes).
+  disable: true
+
+release:
+  github:
+    owner: jarsight
+    name: jarsight
+  draft: true
+  prerelease: auto
+  name_template: "v{{ .Version }}"
