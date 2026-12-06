@@ -7,6 +7,12 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4] - 2026-12-06
+
+Fourth alpha: Android App Bundles (`.aab`), R8 mapping files for
+obfuscated apps, and reports that no longer change between runs. Rule IDs
+and the JSON format may still change.
+
 ### Added
 
 - Android App Bundles (`.aab`): the base module and any feature or asset
@@ -32,7 +38,6 @@ versions may contain breaking changes).
   in several resources, the one reported could change between runs (resource
   strings were read in random order), which made SARIF uploads and report
   diffs noisy.
-
 - `THIRD_PARTY_NOTICES.md` includes the license of Go itself, whose runtime
   and standard library are in every binary, and the container image ships
   the license of every bundled data file (the gitleaks one was missing).
@@ -176,7 +181,8 @@ checksums and build provenance attestations
 - Sanitization of all text taken from scanned apps before it reaches the
   terminal.
 
-[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.3...HEAD
+[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.4...HEAD
+[0.1.0-alpha.4]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/jarsight/jarsight/releases/tag/v0.1.0-alpha.1
