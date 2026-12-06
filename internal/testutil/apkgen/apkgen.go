@@ -9,6 +9,7 @@ package apkgen
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,6 +94,16 @@ func (a *APK) Classes(name string, classes ...string) *APK {
 // Bytes returns the APK as a ZIP archive.
 func (a *APK) Bytes(tb testing.TB) []byte {
 	tb.Helper()
+	b, err := a.Build()
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return b
+}
+
+// Build returns the APK as a ZIP archive. It is Bytes for code outside
+// tests, such as tools/demo-apk.
+func (a *APK) Build() ([]byte, error) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	for _, e := range a.entries {
@@ -100,25 +111,25 @@ func (a *APK) Bytes(tb testing.TB) []byte {
 			hdr := *e.raw
 			w, err := zw.CreateRaw(&hdr)
 			if err != nil {
-				tb.Fatalf("apkgen: create raw %q: %v", e.name, err)
+				return nil, fmt.Errorf("apkgen: create raw %q: %w", e.name, err)
 			}
 			if _, err := w.Write(e.data); err != nil {
-				tb.Fatalf("apkgen: write raw %q: %v", e.name, err)
+				return nil, fmt.Errorf("apkgen: write raw %q: %w", e.name, err)
 			}
 			continue
 		}
 		w, err := zw.CreateHeader(&zip.FileHeader{Name: e.name, Method: e.method})
 		if err != nil {
-			tb.Fatalf("apkgen: create %q: %v", e.name, err)
+			return nil, fmt.Errorf("apkgen: create %q: %w", e.name, err)
 		}
 		if _, err := w.Write(e.data); err != nil {
-			tb.Fatalf("apkgen: write %q: %v", e.name, err)
+			return nil, fmt.Errorf("apkgen: write %q: %w", e.name, err)
 		}
 	}
 	if err := zw.Close(); err != nil {
-		tb.Fatalf("apkgen: close zip: %v", err)
+		return nil, fmt.Errorf("apkgen: close zip: %w", err)
 	}
-	return buf.Bytes()
+	return buf.Bytes(), nil
 }
 
 // WriteFile writes the APK to a temporary directory owned by the test and

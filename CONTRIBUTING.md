@@ -58,7 +58,9 @@ Tests generate synthetic packages instead, with
 `internal/testutil/apkgen`: it writes ZIP archives with binary XML
 manifests, resource tables, DEX files and native libraries built from
 scratch. `internal/testutil/fixture` builds a complete app that triggers
-every analyzer.
+every analyzer. `go run ./tools/demo-apk -o demo.apk` writes a small demo
+app with a few known problems (no secrets), for trying Jarsight and for
+testing integrations such as the GitHub Action.
 
 To check a change against real apps, use apps you are entitled to analyze
 (for example open source apps from F-Droid) locally, and do not publish
