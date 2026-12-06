@@ -47,12 +47,16 @@ const (
 	assignment = `(?:=|>|:{1,3}=|\|\||:|=>|\?=|,)`
 )
 
-// lowSeverity are rules for credentials meant to ship in client apps
-// (public tokens), which only need to be restricted.
+// Imported secrets are CRITICAL: anyone who downloads the app can extract
+// them, and these tokens give access to a company's code, data, servers or
+// payments. Users who know a token is harmless leave it out with
+// --ignore-rule. lowSeverity lists the exceptions: keys meant to ship in
+// client apps, and test keys, which cannot reach live data.
 var lowSeverity = map[string]string{
-	"mapbox-api-token":            "Mapbox public tokens (pk.) are meant for client apps",
-	"flutterwave-public-key":      "public key, meant for client apps",
-	"new-relic-browser-api-token": "browser monitoring key, meant for client code",
+	"flutterwave-public-key":     "public key, meant for client apps",
+	"flutterwave-encryption-key": "only test keys (FLWSECK_TEST-) are recognized",
+	"flutterwave-secret-key":     "only test keys (FLWSECK_TEST-) are recognized",
+	"easypost-test-api-token":    "test key",
 }
 
 // File is the format of data/secrets-gitleaks.json.
@@ -249,7 +253,7 @@ func convert(t tomlTable, mine ownRules) (Rule, string) {
 		}
 	}
 
-	severity := "MEDIUM"
+	severity := "CRITICAL"
 	if _, ok := lowSeverity[id]; ok {
 		severity = "LOW"
 	}

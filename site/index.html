@@ -179,7 +179,7 @@
           <div class="path"><span class="tree">├─</span> classes*.dex</div>
           <div class="what"><h3>Code</h3>
             <p>Library versions from string tables, libraries and tracking SDKs from their class names, and API keys compiled into the app.</p></div>
-          <div class="tags"><span class="t">okhttp 3.12.0</span><span class="t low">AppsFlyer</span><span class="t high">AWS key</span></div>
+          <div class="tags"><span class="t">okhttp 3.12.0</span><span class="t low">AppsFlyer</span><span class="t crit">AWS key</span></div>
         </div>
 
         <div class="row r3">
@@ -233,12 +233,12 @@
 <pre><span class="p">$</span> <span class="cmd">jarsight scan demo.apk</span><span class="caret"></span>
 <span class="ln l1">Package: com.example.demo 1.4.2 · minSdk 24 · targetSdk 34</span>
 <span class="ln l2">&#8203;</span>
-<span class="ln l3"><b>Findings: 5</b> (<span class="h">HIGH: 3</span>, <span class="m">MEDIUM: 1</span>, <span class="l">LOW: 1</span>)</span>
+<span class="ln l3"><b>Findings: 5</b> (<span class="c">CRITICAL: 1</span>, <span class="h">HIGH: 2</span>, <span class="m">MEDIUM: 1</span>, <span class="l">LOW: 1</span>)</span>
 <span class="ln l4">&#8203;</span>
-<span class="ln l5"><span class="h">HIGH  </span>  Application is debuggable           <span class="id">JRS-MANIFEST-001</span></span>
-<span class="ln l6">        <span class="d">AndroidManifest.xml › application (line 4)</span></span>
-<span class="ln l7"><span class="h">HIGH  </span>  AWS access key ID                   <span class="id">JRS-SECRET-AWS…</span></span>
-<span class="ln l8">        <span class="d">classes2.dex · AKIAFA…FNO6</span></span>
+<span class="ln l5"><span class="c">CRIT  </span>  AWS access key ID                   <span class="id">JRS-SECRET-AWS…</span></span>
+<span class="ln l6">        <span class="d">classes2.dex · AKIAFA…FNO6</span></span>
+<span class="ln l7"><span class="h">HIGH  </span>  Application is debuggable           <span class="id">JRS-MANIFEST-001</span></span>
+<span class="ln l8">        <span class="d">AndroidManifest.xml › application (line 4)</span></span>
 <span class="ln l9"><span class="h">HIGH  </span>  OkHttp can accept the wrong cert    <span class="id">GHSA-3cqm-mf7h-prrj</span></span>
 <span class="ln l10">        <span class="d">okhttp 3.12.0 (fixed in 4.9.2)</span></span>
 <span class="ln l11"><span class="m">MEDIUM</span>  Exported service, no permission     <span class="id">JRS-MANIFEST-004</span></span>

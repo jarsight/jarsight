@@ -321,9 +321,14 @@ libraries.
 rule IDs `JRS-SECRET-GL-<gitleaks rule>`. Only gitleaks rules whose secret
 starts with a fixed prefix are imported: the rest look for a keyword next to
 the value (`mailgun_key = ...`), and in compiled code the name and the value
-are separate strings, so they would mostly give false positives. Their findings are `MEDIUM` (or `LOW` for
-tokens meant for client apps), because the pattern does not tell what the
-token can access.
+are separate strings, so they would mostly give false positives.
+
+Credentials are `CRITICAL`: anyone who downloads the app can extract them,
+and they give access to code, data, servers or payments. Keys meant to ship
+in apps (Google API keys, Firebase URLs, public keys) and test keys are
+`LOW`, and Slack incoming webhooks, which can only post to one channel,
+`MEDIUM`. If you know a token is harmless (revoked, or with no permissions),
+leave it out with `--ignore-rule`.
 
 Reports never show a full secret: at most half of it is displayed, with a
 short SHA-256 fingerprint to recognize the same secret across reports.

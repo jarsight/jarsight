@@ -168,15 +168,15 @@ func TestScanLocations(t *testing.T) {
 		gotList = append(gotList, got{f.RuleID, f.Severity.String(), f.Location.Path, f.Location.Detail})
 	}
 	want := []got{
-		{"JRS-SECRET-AWS-ACCESS-KEY-ID", "HIGH", "classes.dex", ""},
+		{"JRS-SECRET-AWS-ACCESS-KEY-ID", "CRITICAL", "classes.dex", ""},
 		{"JRS-SECRET-GOOGLE-API-KEY", "LOW", "AndroidManifest.xml", "meta-data com.google.android.geo.API_KEY"},
 		{"JRS-SECRET-STRIPE-LIVE-SECRET-KEY", "CRITICAL", "resources.arsc", "string/stripe_key"},
 		{"JRS-SECRET-FIREBASE-DATABASE-URL", "LOW", "resources.arsc", "string/firebase_database_url"},
 		{"JRS-SECRET-SLACK-WEBHOOK", "MEDIUM", "assets/config.json", ""},
-		{"JRS-SECRET-PRIVATE-KEY", "HIGH", "assets/config.json", ""},
+		{"JRS-SECRET-PRIVATE-KEY", "CRITICAL", "assets/config.json", ""},
 		{"JRS-SECRET-STRIPE-LIVE-SECRET-KEY", "CRITICAL", "assets/other.dex", ""},
-		{"JRS-SECRET-SENDGRID-API-KEY", "HIGH", "res/raw/mail.properties", ""},
-		{"JRS-SECRET-GITHUB-TOKEN", "HIGH", "lib/arm64-v8a/libkeys.so", ""},
+		{"JRS-SECRET-SENDGRID-API-KEY", "CRITICAL", "res/raw/mail.properties", ""},
+		{"JRS-SECRET-GITHUB-TOKEN", "CRITICAL", "lib/arm64-v8a/libkeys.so", ""},
 	}
 	sortGot := func(l []got) {
 		slices.SortFunc(l, func(a, b got) int { return strings.Compare(a.path+a.rule, b.path+b.rule) })

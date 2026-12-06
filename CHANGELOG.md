@@ -45,6 +45,14 @@ versions may contain breaking changes).
 - Fuzz tests for the signature parsers (PKCS#7, X.509, v2/v3 blocks, APK
   Signing Block) and the package matcher.
 
+### Changed
+
+- Embedded credentials are `CRITICAL` (AWS, GitHub, Slack, SendGrid, OpenAI,
+  Anthropic, Google OAuth client secrets, Stripe restricted keys and private
+  keys were `HIGH`): anyone who downloads the app can extract and use them.
+  Keys meant for client apps and test keys stay `LOW`. Use `--ignore-rule`
+  for tokens known to be harmless.
+
 ## [0.1.0-alpha.2] - 2026-12-06
 
 Second alpha: whole apps from devices and stores (base APK and splits),

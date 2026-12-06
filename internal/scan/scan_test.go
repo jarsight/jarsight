@@ -83,8 +83,9 @@ func TestRunOnline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if queries.Load() != 1 || res.Findings[0].RuleID != "TEST-9" || res.Findings[0].Severity != finding.SeverityCritical {
-		t.Errorf("first finding = %+v", res.Findings[0])
+	i := slices.IndexFunc(res.Findings, func(f finding.Finding) bool { return f.RuleID == "TEST-9" })
+	if queries.Load() != 1 || i < 0 || res.Findings[i].Severity != finding.SeverityCritical {
+		t.Errorf("findings = %+v", res.Findings)
 	}
 	if !slices.Contains(res.Notices, vuln.Notice) {
 		t.Errorf("notices = %q", res.Notices)

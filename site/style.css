@@ -102,7 +102,7 @@ h3 { font-size: 1.05rem; margin: 0 0 4px; }
 .term pre { margin: 0; padding: 18px 20px 22px; font-size: .8rem; line-height: 1.55; overflow-x: auto; min-height: 430px; }
 .term .p { color: var(--accent); }
 .term b { color: var(--text); }
-.term .h { color: var(--high); font-weight: 700; } .term .m { color: var(--med); font-weight: 700; } .term .l { color: var(--low); font-weight: 700; }
+.term .c { color: var(--crit); font-weight: 700; } .term .h { color: var(--high); font-weight: 700; } .term .m { color: var(--med); font-weight: 700; } .term .l { color: var(--low); font-weight: 700; }
 .term .id { color: #7f9e91; } .term .d { color: #7f9e91; }
 .cmd { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; width: 0;
   animation: type 16s steps(22, end) infinite; }
