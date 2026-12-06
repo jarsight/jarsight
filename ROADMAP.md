@@ -16,6 +16,8 @@ access with `--offline`, and only data and code under permissive licenses
 - Table, JSON, SARIF 2.1.0 and CycloneDX 1.6 output.
 - Hybrid apps: JavaScript libraries recognized with Retire.js and their
   vulnerabilities, Cordova plugins looked up in OSV.dev as npm packages.
+- GitHub Action ([`jarsight/action`](https://github.com/jarsight/action)):
+  code scanning upload, CycloneDX SBOM and a fail-on threshold.
 
 ## Next
 
@@ -102,7 +104,6 @@ to the OWASP MASTG.
 
 ### Integrations
 
-- GitHub Action (`jarsight/action`).
 - A "Jarsight Scan" importer for DefectDojo (until then, import the SARIF
   report).
 - fastlane plugin, Bitrise step and GitLab CI template.

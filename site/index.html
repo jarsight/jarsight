@@ -254,7 +254,7 @@
           <li class="o2"><span class="fmt">sarif</span><p>SARIF 2.1.0, for GitHub code scanning.</p></li>
           <li class="o3"><span class="fmt">cyclonedx</span><p>CycloneDX 1.6 SBOM, for Dependency-Track and similar tools.</p></li>
           <li class="o4"><span class="fmt">json</span><p>Everything in one file, for your own scripts.</p></li>
-          <li class="o5"><span class="fmt">--exit-code</span><p>Fail a CI job when findings reach <code>--severity</code>.</p></li>
+          <li class="o5"><span class="fmt">--exit-code</span><p>Fail a CI job when findings reach <code>--severity</code>, or use the <a href="https://github.com/marketplace/actions/jarsight-apk-scan">GitHub Action</a>.</p></li>
         </ol>
       </div>
     </section>
@@ -268,7 +268,9 @@
         <div>
           <h3>In your pipeline</h3>
           <p>A single static binary with no runtime, server or account. A typical APK takes about a second.
-            Results go to GitHub code scanning (SARIF), Dependency-Track (CycloneDX SBOM) or a failing exit code.</p>
+            Results go to GitHub code scanning (SARIF), Dependency-Track (CycloneDX SBOM) or a failing exit code.
+            On GitHub, add the <a href="https://github.com/marketplace/actions/jarsight-apk-scan">Jarsight action</a>:
+            <code>uses: jarsight/action@v1</code>.</p>
         </div>
         <div>
           <h3>Next to MobSF</h3>

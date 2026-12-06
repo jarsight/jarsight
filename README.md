@@ -31,6 +31,7 @@ tools such as OWASP Dependency-Track (CycloneDX 1.6).
 
 - [Install](#install)
 - [Usage](#usage)
+- [GitHub Actions](#github-actions)
 - [What leaves your machine](#what-leaves-your-machine)
 - [What Jarsight checks](#what-jarsight-checks)
 - [Limitations](#limitations)
@@ -108,6 +109,33 @@ Environment variables:
 | `NO_COLOR` | disable colors in the table output ([no-color.org](https://no-color.org)) |
 | `JARSIGHT_CACHE_DIR` | where vulnerability records are cached (default: the user cache directory, e.g. `~/.cache/jarsight`) |
 | `JARSIGHT_OSV_URL` | base URL of an OSV API mirror (default `https://api.osv.dev`) |
+
+## GitHub Actions
+
+The [Jarsight APK scan action](https://github.com/marketplace/actions/jarsight-apk-scan)
+installs a verified release, scans your APK, uploads the findings to
+**Security → Code scanning** and can fail the build:
+
+```yaml
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      # ... build your app
+      - uses: jarsight/action@v1
+        with:
+          app: app/build/outputs/apk/release/app-release.apk
+          fail-on: high
+          sbom-file: jarsight.cdx.json
+```
+
+See [jarsight/action](https://github.com/jarsight/action) for every input.
+In other CI systems, run the binary with `--format sarif` or
+`--format cyclonedx` and `--exit-code`, as shown above.
 
 ## What leaves your machine
 

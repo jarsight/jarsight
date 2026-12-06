@@ -7,6 +7,14 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+### Added
+
+- GitHub Action: [`jarsight/action@v1`](https://github.com/jarsight/action)
+  scans an APK in a workflow, uploads the SARIF report to code scanning and
+  can fail the build on a severity threshold.
+- `go run ./tools/demo-apk` writes a small synthetic app with known problems,
+  for demos and integration tests.
+
 ## [0.1.0-alpha.1] - 2026-12-06
 
 First public pre-release. This is an **alpha**: expect false positives and
