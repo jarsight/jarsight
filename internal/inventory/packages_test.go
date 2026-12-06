@@ -124,3 +124,14 @@ func TestPackageMatch(t *testing.T) {
 		}
 	}
 }
+
+func FuzzPackageMatch(f *testing.F) {
+	m := defaultPackageRules()
+	f.Add([]byte("Lcom/bumptech/glide/Glide;"))
+	f.Add([]byte("L/////////////////////////////;"))
+	f.Fuzz(func(t *testing.T, desc []byte) {
+		if i, ok := m.match(desc); ok && (i < 0 || i >= len(m.rules)) {
+			t.Fatalf("rule index %d out of range", i)
+		}
+	})
+}

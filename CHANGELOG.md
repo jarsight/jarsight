@@ -7,6 +7,19 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+### Security
+
+- Bundles (`.apks`, `.xapk`, `.apkm`) no longer hold their APKs in memory:
+  they are extracted to a private temporary directory, removed after the
+  scan. In 0.1.0-alpha.2, a small, highly compressed bundle could make
+  Jarsight use several gigabytes of memory (a 1.2 MB file took 3.4 GB; now
+  17 MB).
+
+### Added
+
+- Fuzz tests for the signature parsers (PKCS#7, X.509, v2/v3 blocks, APK
+  Signing Block) and the package matcher.
+
 ## [0.1.0-alpha.2] - 2026-12-06
 
 Second alpha: whole apps from devices and stores (base APK and splits),

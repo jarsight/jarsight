@@ -131,12 +131,6 @@ func Open(path string, limits Limits) (*Package, error) {
 	return p, nil
 }
 
-// OpenBytes opens an APK held in memory, such as a split APK read from an
-// .apks or .xapk bundle. name is used as its Path in reports.
-func OpenBytes(name string, data []byte, limits Limits) (*Package, error) {
-	return newPackage(bytes.NewReader(data), int64(len(data)), name, limits)
-}
-
 func newPackage(f io.ReaderAt, fileSize int64, path string, limits Limits) (*Package, error) {
 	limits.MaxEntries = cmp.Or(limits.MaxEntries, DefaultLimits.MaxEntries)
 	limits.MaxEntrySize = cmp.Or(limits.MaxEntrySize, DefaultLimits.MaxEntrySize)
@@ -348,6 +342,28 @@ func (e *Entry) readRawStored() ([]byte, error) {
 		return nil, fmt.Errorf("read %s: %w", e.Name, zip.ErrChecksum)
 	}
 	return data, nil
+}
+
+// CopyTo decompresses the entry into w under the same limits as Read,
+// without holding it in memory, e.g. to spill an APK nested in a bundle
+// to a temporary file.
+func (e *Entry) CopyTo(w io.Writer) (int64, error) {
+	p := e.pkg
+	rc, err := e.file.Open()
+	if err != nil {
+		return 0, fmt.Errorf("open %s: %w", e.Name, err)
+	}
+	defer rc.Close()
+	limit := max(0, min(p.limits.MaxEntrySize, p.limits.MaxTotalRead-p.read.Load()))
+	n, err := io.Copy(w, io.LimitReader(rc, limit+1))
+	p.read.Add(n)
+	if err != nil {
+		return n, fmt.Errorf("read %s: %w", e.Name, err)
+	}
+	if n > limit {
+		return n, fmt.Errorf("read %s: %w: more than %d bytes", e.Name, ErrLimitExceeded, limit)
+	}
+	return n, nil
 }
 
 func (e *Entry) readLimited(r io.Reader) ([]byte, error) {

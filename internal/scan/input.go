@@ -3,6 +3,7 @@ package scan
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -28,9 +29,11 @@ type input struct {
 type app struct {
 	base   *input
 	splits []*input
-	// containers are bundle files whose APKs were read into memory; they
-	// are kept to report their archive warnings.
+	// containers are bundle files whose APKs were extracted; they are kept
+	// to report their archive warnings.
 	containers []*apk.Package
+	// tempDirs hold the APKs extracted from bundles; removed by close.
+	tempDirs []string
 	// file is the single file given, if only one was: an APK or a bundle.
 	file *apk.Package
 }
@@ -47,6 +50,9 @@ func (a *app) close() {
 	}
 	for _, c := range a.containers {
 		_ = c.Close()
+	}
+	for _, d := range a.tempDirs {
+		_ = os.RemoveAll(d)
 	}
 }
 
@@ -66,6 +72,9 @@ func load(paths []string, limits apk.Limits) (*app, error) {
 		for _, c := range a.containers {
 			_ = c.Close()
 		}
+		for _, d := range a.tempDirs {
+			_ = os.RemoveAll(d)
+		}
 		return nil, err
 	}
 	for _, p := range paths {
@@ -80,12 +89,16 @@ func load(paths []string, limits apk.Limits) (*app, error) {
 			all = append(all, &input{pkg: pkg, name: filepath.Base(p)})
 			continue
 		}
-		inner, err := openBundle(pkg, limits)
+		a.containers = append(a.containers, pkg)
+		dir, err := os.MkdirTemp("", "jarsight-bundle-")
 		if err != nil {
-			_ = pkg.Close()
 			return fail(fmt.Errorf("%s: %w", p, err))
 		}
-		a.containers = append(a.containers, pkg)
+		a.tempDirs = append(a.tempDirs, dir)
+		inner, err := openBundle(pkg, dir, limits)
+		if err != nil {
+			return fail(fmt.Errorf("%s: %w", p, err))
+		}
 		all = append(all, inner...)
 	}
 
@@ -122,10 +135,12 @@ func load(paths []string, limits apk.Limits) (*app, error) {
 	return a, nil
 }
 
-// openBundle reads the APKs of a bundle into memory. bundletool's .apks
+// openBundle extracts the APKs of a bundle into dir and opens them. They
+// are written to disk rather than held in memory: a small, highly
+// compressed bundle could otherwise exhaust the memory. bundletool's .apks
 // files also hold standalone APKs for old devices: when split APKs are
 // present, only they are taken.
-func openBundle(pkg *apk.Package, limits apk.Limits) ([]*input, error) {
+func openBundle(pkg *apk.Package, dir string, limits apk.Limits) ([]*input, error) {
 	isAPK := func(name string) bool {
 		return strings.HasSuffix(strings.ToLower(name), ".apk") && !strings.HasSuffix(name, "/")
 	}
@@ -146,20 +161,34 @@ func openBundle(pkg *apk.Package, limits apk.Limits) ([]*input, error) {
 		return nil, fmt.Errorf("bundle holds %d APKs (limit %d)", len(entries), maxBundleAPKs)
 	}
 	var out []*input
-	for _, e := range entries {
-		data, err := e.Read()
-		if err == nil {
-			var inner *apk.Package
-			inner, err = apk.OpenBytes(path.Clean(e.Name), data, limits)
-			if err == nil {
-				out = append(out, &input{pkg: inner, name: path.Clean(e.Name)})
-				continue
+	for i, e := range entries {
+		inner, err := extract(e, filepath.Join(dir, fmt.Sprintf("%d.apk", i)), limits)
+		if err != nil {
+			for _, in := range out {
+				_ = in.pkg.Close()
 			}
+			return nil, fmt.Errorf("%s: %w", e.Name, err)
 		}
-		for _, in := range out {
-			_ = in.pkg.Close()
-		}
-		return nil, fmt.Errorf("%s: %w", e.Name, err)
+		name := path.Clean(e.Name)
+		inner.Path = name
+		out = append(out, &input{pkg: inner, name: name})
 	}
 	return out, nil
+}
+
+// extract writes the entry to a new file at dst (never derived from the
+// entry name) and opens it.
+func extract(e *apk.Entry, dst string, limits apk.Limits) (*apk.Package, error) {
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- path built from our temp dir and an index
+	if err != nil {
+		return nil, err
+	}
+	_, err = e.CopyTo(f)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apk.Open(dst, limits)
 }

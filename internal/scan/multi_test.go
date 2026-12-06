@@ -157,3 +157,22 @@ func TestRunSingleSplit(t *testing.T) {
 		t.Fatalf("res = %+v, err = %v", res, err)
 	}
 }
+
+// APKs extracted from bundles go to a temporary directory that is removed
+// after the scan, whether it succeeds or fails.
+func TestBundleTempFilesRemoved(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	base, split := baseAPK(t), abiSplit(t, "com.example.app")
+	good := write(t, map[string][]byte{"app.xapk": bundle(t, map[string][]byte{"base.apk": base, "s.apk": split})}, "app.xapk")
+	bad := write(t, map[string][]byte{"bad.xapk": bundle(t, map[string][]byte{"a.apk": base, "b.apk": base})}, "bad.xapk")
+	if _, err := Run(context.Background(), good, Options{Offline: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), bad, Options{Offline: true}); err == nil {
+		t.Fatal("two bases accepted")
+	}
+	if left, _ := os.ReadDir(tmp); len(left) != 0 {
+		t.Errorf("temporary files left: %v", left)
+	}
+}

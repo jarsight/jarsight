@@ -57,3 +57,11 @@ func TestParseSigningPairs(t *testing.T) {
 		t.Errorf("pairs = %+v, %v", pairs, err)
 	}
 }
+
+func FuzzParseSigningPairs(f *testing.F) {
+	f.Add([]byte{5, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 'x'})
+	f.Add([]byte{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 1, 2, 3, 4})
+	f.Fuzz(func(_ *testing.T, b []byte) {
+		_, _ = parseSigningPairs(b)
+	})
+}
