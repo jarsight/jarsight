@@ -43,10 +43,47 @@ const (
 	KindProvider      = "provider"
 )
 
+// Activity launch modes (android:launchMode).
+const (
+	LaunchStandard              = 0
+	LaunchSingleTop             = 1
+	LaunchSingleTask            = 2
+	LaunchSingleInstance        = 3
+	LaunchSingleInstancePerTask = 4
+)
+
+var launchModes = map[string]int{
+	"standard":              LaunchStandard,
+	"singleTop":             LaunchSingleTop,
+	"singleTask":            LaunchSingleTask,
+	"singleInstance":        LaunchSingleInstance,
+	"singleInstancePerTask": LaunchSingleInstancePerTask,
+}
+
 // IntentFilter is an <intent-filter> of a component.
 type IntentFilter struct {
 	Actions    []string
 	Categories []string
+	// Schemes and Hosts come from the filter's <data> elements, which
+	// Android combines: every scheme goes with every host.
+	Schemes []string
+	Hosts   []string
+	// AutoVerify is android:autoVerify="true": the app asks Android to
+	// verify that it owns the hosts of its web links (App Links).
+	AutoVerify bool
+	Line       uint32
+}
+
+// IsWebLink reports whether the filter opens http or https links from a
+// browser (a "deep link" with a web URL).
+func (f *IntentFilter) IsWebLink() bool {
+	if !slices.Contains(f.Actions, "android.intent.action.VIEW") || !slices.Contains(f.Categories, "android.intent.category.BROWSABLE") {
+		return false
+	}
+	return slices.ContainsFunc(f.Schemes, func(s string) bool {
+		s = strings.ToLower(s)
+		return s == "http" || s == "https"
+	})
 }
 
 // Component is an activity, activity-alias, service, receiver or provider.
@@ -60,8 +97,14 @@ type Component struct {
 	ReadPermission  string
 	WritePermission string
 	Authorities     string
-	IntentFilters   []IntentFilter
-	Line            uint32
+	// TaskAffinity is android:taskAffinity, nil when absent (the activity
+	// then takes the application's affinity, by default the package name).
+	TaskAffinity *string
+	// LaunchMode is android:launchMode (LaunchStandard when absent).
+	LaunchMode           int
+	AllowTaskReparenting *bool
+	IntentFilters        []IntentFilter
+	Line                 uint32
 }
 
 // IsLauncher reports whether the component is a launcher entry point
@@ -96,8 +139,15 @@ type Application struct {
 	// to an XML resource); its Type is TypeNull when absent.
 	NetworkSecurityConfig android.Value
 	Permission            string
-	Components            []Component
-	Line                  uint32
+	TestOnly              *bool
+	// RequestLegacyExternalStorage opts out of scoped storage on Android 10.
+	RequestLegacyExternalStorage *bool
+	// TaskAffinity is the application's android:taskAffinity, nil when
+	// absent (the package name is then the default affinity).
+	TaskAffinity         *string
+	AllowTaskReparenting *bool
+	Components           []Component
+	Line                 uint32
 }
 
 // Manifest is the decoded AndroidManifest.xml.
@@ -115,6 +165,9 @@ type Manifest struct {
 	Application Application
 	// Permissions declared by the app, by name.
 	Permissions map[string]Permission
+	// UsesPermissions are the permissions the app requests
+	// (<uses-permission> and <uses-permission-sdk-23>), in manifest order.
+	UsesPermissions []string
 }
 
 // decoder turns an axml.Document into a Manifest, resolving resource
@@ -194,6 +247,24 @@ func (d *decoder) intAttr(el *axml.Element, id uint32) (int, bool) {
 	return 0, false
 }
 
+// optStrAttr reads a string attribute, telling an absent attribute (nil)
+// from an empty one.
+func (d *decoder) optStrAttr(el *axml.Element, id uint32) *string {
+	if _, ok := el.AttrByID(id); !ok {
+		return nil
+	}
+	s := d.strAttr(el, id)
+	return &s
+}
+
+// launchMode reads android:launchMode, an enum aapt2 stores as an integer.
+func (d *decoder) launchMode(el *axml.Element) int {
+	if n, ok := d.intAttr(el, android.AttrLaunchMode); ok {
+		return n
+	}
+	return launchModes[d.strAttr(el, android.AttrLaunchMode)]
+}
+
 // strAttr reads an attribute as a string.
 func (d *decoder) strAttr(el *axml.Element, id uint32) string {
 	a, ok := el.AttrByID(id)
@@ -255,6 +326,17 @@ func (d *decoder) decode(doc *axml.Document) (*Manifest, error) {
 		m.Permissions[name] = Permission{Name: name, ProtectionLevel: level & 0xF}
 	}
 
+	seen := map[string]bool{}
+	for _, el := range root.Children {
+		if el.Name != "uses-permission" && el.Name != "uses-permission-sdk-23" {
+			continue
+		}
+		if name := d.strAttr(el, android.AttrName); name != "" && !seen[name] {
+			seen[name] = true
+			m.UsesPermissions = append(m.UsesPermissions, name)
+		}
+	}
+
 	apps := root.ChildrenNamed("application")
 	if len(apps) > 1 {
 		d.warn("manifest has %d <application> elements; only the first is used", len(apps))
@@ -267,11 +349,15 @@ func (d *decoder) decode(doc *axml.Document) (*Manifest, error) {
 
 func (d *decoder) decodeApplication(el *axml.Element, pkg string) Application {
 	app := Application{
-		Debuggable:           d.boolAttr(el, android.AttrDebuggable),
-		AllowBackup:          d.boolAttr(el, android.AttrAllowBackup),
-		UsesCleartextTraffic: d.boolAttr(el, android.AttrUsesCleartextTraffic),
-		Permission:           d.strAttr(el, android.AttrPermission),
-		Line:                 el.Line,
+		Debuggable:                   d.boolAttr(el, android.AttrDebuggable),
+		AllowBackup:                  d.boolAttr(el, android.AttrAllowBackup),
+		UsesCleartextTraffic:         d.boolAttr(el, android.AttrUsesCleartextTraffic),
+		Permission:                   d.strAttr(el, android.AttrPermission),
+		TestOnly:                     d.boolAttr(el, android.AttrTestOnly),
+		RequestLegacyExternalStorage: d.boolAttr(el, android.AttrRequestLegacyExternalStorage),
+		TaskAffinity:                 d.optStrAttr(el, android.AttrTaskAffinity),
+		AllowTaskReparenting:         d.boolAttr(el, android.AttrAllowTaskReparenting),
+		Line:                         el.Line,
 	}
 	_, hasFull := el.AttrByID(android.AttrFullBackupContent)
 	_, hasRules := el.AttrByID(android.AttrDataExtractionRules)
@@ -296,8 +382,24 @@ func (d *decoder) decodeApplication(el *axml.Element, pkg string) Application {
 			Authorities:     d.strAttr(c, android.AttrAuthorities),
 			Line:            c.Line,
 		}
+		if c.Name == KindActivity || c.Name == KindActivityAlias {
+			comp.TaskAffinity = d.optStrAttr(c, android.AttrTaskAffinity)
+			comp.LaunchMode = d.launchMode(c)
+			comp.AllowTaskReparenting = d.boolAttr(c, android.AttrAllowTaskReparenting)
+		}
 		for _, f := range c.ChildrenNamed("intent-filter") {
-			var filter IntentFilter
+			filter := IntentFilter{Line: f.Line}
+			if v := d.boolAttr(f, android.AttrAutoVerify); v != nil {
+				filter.AutoVerify = *v
+			}
+			for _, data := range f.ChildrenNamed("data") {
+				if s := d.strAttr(data, android.AttrScheme); s != "" {
+					filter.Schemes = append(filter.Schemes, s)
+				}
+				if h := d.strAttr(data, android.AttrHost); h != "" {
+					filter.Hosts = append(filter.Hosts, h)
+				}
+			}
 			for _, a := range f.ChildrenNamed("action") {
 				filter.Actions = append(filter.Actions, d.strAttr(a, android.AttrName))
 			}

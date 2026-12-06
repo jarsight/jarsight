@@ -133,6 +133,25 @@ type Target struct {
 	Splits []string `json:"splits,omitempty"`
 	// Signing describes the package's signatures, nil if none was read.
 	Signing *Signing `json:"signing,omitempty"`
+	// Permissions are the permissions the app requests, listed for review.
+	Permissions []Permission `json:"permissions,omitempty"`
+}
+
+// Permission protections worth reviewing.
+const (
+	// PermissionDangerous is a runtime permission: private data or device
+	// features (location, camera, contacts...).
+	PermissionDangerous = "dangerous"
+	// PermissionSpecial is granted in the system settings or restricted by
+	// Google Play (draw over other apps, install apps, all files...).
+	PermissionSpecial = "special"
+)
+
+// Permission is a permission requested by the app.
+type Permission struct {
+	Name string `json:"name"`
+	// Protection is PermissionDangerous, PermissionSpecial or empty.
+	Protection string `json:"protection,omitempty"`
 }
 
 // Signing lists the signature schemes present in a package and the

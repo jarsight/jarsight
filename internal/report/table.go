@@ -107,6 +107,26 @@ func writeTarget(t *tableWriter, tg *finding.Target) {
 		}
 		t.printf("Frameworks: %s\n", strings.Join(names, ", "))
 	}
+	if len(tg.Permissions) > 0 {
+		var dangerous, special []string
+		for _, p := range tg.Permissions {
+			name := clean(strings.TrimPrefix(p.Name, "android.permission."))
+			switch p.Protection {
+			case finding.PermissionDangerous:
+				dangerous = append(dangerous, name)
+			case finding.PermissionSpecial:
+				special = append(special, name)
+			}
+		}
+		line := fmt.Sprintf("Permissions: %d requested", len(tg.Permissions))
+		if len(dangerous) > 0 {
+			line += fmt.Sprintf("; dangerous: %s", strings.Join(dangerous, ", "))
+		}
+		if len(special) > 0 {
+			line += fmt.Sprintf("; special: %s", strings.Join(special, ", "))
+		}
+		t.printf("%s\n", line)
+	}
 	if s := tg.Signing; s != nil {
 		t.printf("Signed: %s\n", strings.Join(s.Schemes, ", "))
 		for _, c := range s.Certificates {

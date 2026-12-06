@@ -183,10 +183,20 @@ clean; use `--offline` to scan without it.
 | `JRS-MANIFEST-004` | Exported activity, service, receiver or provider not protected by a permission (including implicit exports through intent filters) |
 | `JRS-MANIFEST-005` | Supports Android versions older than 7.0 |
 | `JRS-MANIFEST-006` | User-installed CAs trusted (network security configuration or platform defaults) |
+| `JRS-MANIFEST-007` | Application is a test build (`android:testOnly`) |
+| `JRS-MANIFEST-008` | Activities open to task hijacking (StrandHogg) on Android 10 and older: `launchMode="singleTask"` or task reparenting with a task affinity |
+| `JRS-MANIFEST-009` | Opts out of scoped storage (`requestLegacyExternalStorage` with `targetSdkVersion` 29) |
+| `JRS-MANIFEST-010` | Web links (`http`/`https` deep links) to named hosts without `android:autoVerify`, on apps that run on Android 11 and older |
 
 The checks follow Android's actual defaults for the app's `minSdkVersion` and
 `targetSdkVersion`, and resolve resource references through
-`resources.arsc`.
+`resources.arsc`. Version-dependent issues are reported only when the app can
+run on an affected Android version.
+
+Reports also list the permissions the app requests (`target.permissions`),
+marking for review the dangerous ones (location, camera, contacts, SMS...) and
+those that give special access (draw over other apps, install apps, all
+files, list of installed apps).
 
 ### Signature
 

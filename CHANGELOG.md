@@ -17,6 +17,14 @@ versions may contain breaking changes).
 
 ### Added
 
+- Manifest checks: test builds (`JRS-MANIFEST-007`), task hijacking
+  (StrandHogg, `JRS-MANIFEST-008`), opting out of scoped storage
+  (`JRS-MANIFEST-009`) and web links without App Links verification
+  (`JRS-MANIFEST-010`).
+- Reports list the permissions the app requests (`target.permissions`),
+  marking the dangerous and special-access ones; the table shows them.
+- govulncheck runs in CI, every week and before each release
+  (`make vulncheck`).
 - Fuzz tests for the signature parsers (PKCS#7, X.509, v2/v3 blocks, APK
   Signing Block) and the package matcher.
 

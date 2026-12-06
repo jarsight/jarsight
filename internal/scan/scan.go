@@ -142,6 +142,7 @@ func analyze(in *input, base bool) (*finding.Result, bool) {
 				t := &res.Target
 				t.PackageName, t.VersionName, t.VersionCode = m.Manifest.Package, m.Manifest.VersionName, m.Manifest.VersionCode
 				t.MinSDK, t.TargetSDK = m.Manifest.MinSDK, m.Manifest.TargetSDK
+				t.Permissions = manifest.Classify(m.Manifest.UsesPermissions)
 				res.Findings = append(res.Findings, m.Findings...)
 				res.Warnings = append(res.Warnings, m.Warnings...)
 			}
@@ -243,6 +244,7 @@ func merge(res, part *finding.Result, prefix string, base bool) {
 	if pt.PackageName != "" {
 		t.PackageName, t.VersionName, t.VersionCode = pt.PackageName, pt.VersionName, pt.VersionCode
 		t.MinSDK, t.TargetSDK = pt.MinSDK, pt.TargetSDK
+		t.Permissions = pt.Permissions
 	}
 	for _, fw := range pt.Frameworks {
 		if !slices.ContainsFunc(t.Frameworks, func(x finding.Framework) bool { return x.Name == fw.Name }) {

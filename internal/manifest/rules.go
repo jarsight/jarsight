@@ -2,6 +2,7 @@ package manifest
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jarsight/jarsight/internal/finding"
@@ -15,6 +16,22 @@ const (
 	RuleExported    = "JRS-MANIFEST-004"
 	RuleMinSDK      = "JRS-MANIFEST-005"
 	RuleUserCA      = "JRS-MANIFEST-006"
+	RuleTestOnly    = "JRS-MANIFEST-007"
+	RuleTaskHijack  = "JRS-MANIFEST-008"
+	RuleLegacyStore = "JRS-MANIFEST-009"
+	RuleWebLinks    = "JRS-MANIFEST-010"
+)
+
+// More API levels.
+const (
+	// APIQ: scoped storage, and requestLegacyExternalStorage to opt out
+	// of it (Android 10).
+	APIQ = 29
+	// APIR: the platform fixes task hijacking (StrandHogg) and ignores
+	// requestLegacyExternalStorage for apps targeting it (Android 11).
+	APIR = 30
+	// APIS is also when unverified web links stop opening apps by
+	// default (Android 12).
 )
 
 const docsBase = "https://developer.android.com/"
@@ -58,6 +75,10 @@ func (c *checker) run() []finding.Finding {
 	c.exported()
 	c.minSDK()
 	c.userCAs()
+	c.testOnly()
+	c.taskHijacking()
+	c.legacyStorage()
+	c.webLinks()
 	return c.out
 }
 
@@ -412,4 +433,182 @@ func (c *checker) userCAs() {
 			})
 		}
 	}
+}
+
+func (c *checker) testOnly() {
+	app := &c.m.Application
+	if app.TestOnly == nil || !*app.TestOnly {
+		return
+	}
+	c.add(finding.Finding{
+		RuleID:   RuleTestOnly,
+		Severity: finding.SeverityLow,
+		Title:    "Application is a test build",
+		Description: "android:testOnly is true: Android installs the app only with adb install -t, and Google Play " +
+			"rejects it. Test builds are not meant to be distributed and often keep debugging features.",
+		Location:   finding.Location{Detail: appDetail(app)},
+		Evidence:   `android:testOnly="true"`,
+		CWE:        []string{"CWE-489"},
+		References: []string{docsBase + "guide/topics/manifest/application-element#testOnly"},
+	})
+}
+
+// taskHijacking reports activities that make task hijacking (StrandHogg)
+// easier on Android versions without the platform fix: a singleTask
+// activity is placed in an existing task with its affinity, and task
+// reparenting moves an activity into one. A malicious app can create
+// that task, with the victim's affinity, and show its own screens around
+// the victim's. taskAffinity="" prevents both.
+func (c *checker) taskHijacking() {
+	m := c.m
+	if m.MinSDK >= APIR {
+		return
+	}
+	app := &m.Application
+	var names, evidence []string
+	var line uint32
+	for i := range app.Components {
+		comp := &app.Components[i]
+		if comp.Kind != KindActivity && comp.Kind != KindActivityAlias {
+			continue
+		}
+		affinity := m.Package
+		if app.TaskAffinity != nil {
+			affinity = *app.TaskAffinity
+		}
+		if comp.TaskAffinity != nil {
+			affinity = *comp.TaskAffinity
+		}
+		reparent := app.AllowTaskReparenting
+		if comp.AllowTaskReparenting != nil {
+			reparent = comp.AllowTaskReparenting
+		}
+		var why string
+		switch {
+		case affinity == "":
+			continue
+		case reparent != nil && *reparent:
+			why = `allowTaskReparenting="true"`
+		case comp.LaunchMode == LaunchSingleTask:
+			why = `launchMode="singleTask"`
+		default:
+			continue
+		}
+		if len(names) == 0 {
+			line = comp.Line
+		}
+		names = append(names, comp.Name)
+		if !slices.Contains(evidence, why) {
+			evidence = append(evidence, why)
+		}
+	}
+	if len(names) == 0 {
+		return
+	}
+	c.add(finding.Finding{
+		RuleID:   RuleTaskHijack,
+		Severity: finding.SeverityLow,
+		Title:    fmt.Sprintf("%s open to task hijacking (StrandHogg) on Android 10 and older", plural(len(names), "activity", "activities")),
+		Description: fmt.Sprintf("%s: %s. With a task affinity and %s, Android can place these activities in a task "+
+			"created by another app with the same affinity, which can then show its own screens (e.g. a fake login) "+
+			"in the app's place. Android 11 fixes this in the platform, but minSdkVersion %d lets the app run on "+
+			"older versions. Set android:taskAffinity=\"\" on the application or these activities.",
+			plural(len(names), "Activity", "Activities"), nameList(names, 5), strings.Join(evidence, " or "), m.MinSDK),
+		Location:   finding.Location{Detail: lineDetail("activity "+names[0], line)},
+		Evidence:   strings.Join(evidence, ", "),
+		CWE:        []string{"CWE-1021"},
+		References: []string{docsBase + "privacy-and-security/risks/strandhogg", docsBase + "guide/topics/manifest/activity-element#aff"},
+	})
+}
+
+// legacyStorage reports apps that opt out of scoped storage. Only apps
+// targeting Android 10 are reported: Android 11 and later ignore the flag
+// for apps that target them, and it would then apply only on Android 10.
+func (c *checker) legacyStorage() {
+	m := c.m
+	app := &m.Application
+	if app.RequestLegacyExternalStorage == nil || !*app.RequestLegacyExternalStorage || m.TargetSDK != APIQ {
+		return
+	}
+	c.add(finding.Finding{
+		RuleID:   RuleLegacyStore,
+		Severity: finding.SeverityLow,
+		Title:    "Opts out of scoped storage",
+		Description: fmt.Sprintf("android:requestLegacyExternalStorage is true and targetSdkVersion is %d: the app keeps "+
+			"the legacy storage model, with broad access to shared storage, where files it writes can be read by any "+
+			"app with the storage permission. Target API %d or later to use scoped storage.", m.TargetSDK, APIR),
+		Location:   finding.Location{Detail: appDetail(app)},
+		Evidence:   `android:requestLegacyExternalStorage="true"`,
+		CWE:        []string{"CWE-276"},
+		References: []string{docsBase + "training/data-storage/use-cases#opt-out-in-production-app"},
+	})
+}
+
+// webLinks reports components that open http(s) links of named hosts
+// without asking Android to verify the app owns the domain (App Links).
+// Before Android 12, any app can declare the same links, and the user may
+// be asked to choose, or pick, the wrong one, which then receives the URL
+// with any token it carries. Filters for any host (browsers, link
+// handlers) are left out: they cannot be verified.
+func (c *checker) webLinks() {
+	m := c.m
+	if m.MinSDK >= APIS {
+		return
+	}
+	for i := range m.Application.Components {
+		comp := &m.Application.Components[i]
+		var hosts []string
+		var line uint32
+		for j := range comp.IntentFilters {
+			f := &comp.IntentFilters[j]
+			if !f.IsWebLink() || f.AutoVerify {
+				continue
+			}
+			named := false
+			for _, h := range f.Hosts {
+				if h == "*" {
+					continue
+				}
+				named = true
+				if !slices.Contains(hosts, h) {
+					hosts = append(hosts, h)
+				}
+			}
+			if named && line == 0 {
+				line = f.Line
+			}
+		}
+		if len(hosts) == 0 {
+			continue
+		}
+		c.add(finding.Finding{
+			RuleID:   RuleWebLinks,
+			Severity: finding.SeverityLow,
+			Title:    "Web links not verified (no android:autoVerify)",
+			Description: fmt.Sprintf("The %s %s opens http(s) links for %s without android:autoVerify=\"true\". "+
+				"Before Android 12 (the app supports minSdkVersion %d), other apps can declare the same links and "+
+				"receive them, with any token they carry, such as an OAuth redirect. If the app owns these domains, "+
+				"verify them with App Links; if they belong to other sites, this is expected. Do not pass secrets "+
+				"in links.", comp.Kind, comp.Name, nameList(hosts, 5), m.MinSDK),
+			Location:   finding.Location{Detail: lineDetail(comp.Kind+" "+comp.Name, line)},
+			Evidence:   "intent-filter without android:autoVerify=\"true\"",
+			CWE:        []string{"CWE-939"},
+			References: []string{docsBase + "training/app-links/verify-android-applinks"},
+		})
+	}
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
+// nameList joins up to max names, then says how many more there are.
+func nameList(names []string, limit int) string {
+	if len(names) <= limit {
+		return strings.Join(names, ", ")
+	}
+	return fmt.Sprintf("%s and %d more", strings.Join(names[:limit], ", "), len(names)-limit)
 }

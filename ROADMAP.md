@@ -26,6 +26,8 @@ access with `--offline`, and only data and code under permissive licenses
   checks.
 - Split APKs and `.apks` / `.xapk` / `.apkm` bundles.
 - Libraries without a version string, recognized by their packages.
+- More manifest checks (test builds, task hijacking, scoped storage, unverified
+  web links) and the requested permissions.
 
 ## Next
 
@@ -41,14 +43,6 @@ release, rather than linking gitleaks as a library:
 - drop patterns Go's `regexp` cannot compile;
 - keep the rule IDs, so findings can be traced back to the gitleaks rule;
 - credit gitleaks in NOTICE and in the reports.
-
-### More manifest rules
-
-- `android:testOnly`;
-- task hijacking (StrandHogg), from `taskAffinity` and `launchMode`;
-- `requestLegacyExternalStorage`;
-- deep links (`http`/`https` intent filters) without `autoVerify`;
-- dangerous permissions, listed for review.
 
 ### Native library hardening
 
