@@ -1,0 +1,45 @@
+{{define "rules.html"}}{{template "head" .}}
+      <p class="lead">Jarsight has {{.Counts.all}} rules. Each finding in a report carries its rule ID and a link to
+        its entry on this page, with what the rule detects, why it matters and how to fix it.</p>
+      <p>Severities follow the criteria in <a href="/docs/severities/">Severities</a>. Some rules report a different
+        severity depending on the case, which is listed under the rule. Once you have reviewed a finding and accepted
+        it, leave it out of future reports with <code>--ignore-rule &lt;ID&gt;</code>.</p>
+      <p>Vulnerabilities in libraries are not listed here: their IDs are those of the advisories (CVE, GHSA, Retire.js),
+        and their severity comes from the advisory. See <a href="/docs/severities/#vulnerabilities">Severities</a>.</p>
+      {{- range .Sections}}
+      <section class="rule-section" id="{{.ID}}">
+        <h2>{{.Title}}</h2>
+        <p>{{text .Intro}}</p>
+        {{- if eq .ID "secrets-gitleaks"}}
+        <table class="compact">
+          <thead><tr><th>Rule</th><th>Detects</th><th>Severity</th></tr></thead>
+          <tbody>
+          {{- range .Rules}}
+            <tr id="{{.ID}}"><td><a href="#{{.ID}}"><code>{{.ID}}</code></a></td><td>{{.Title}}</td><td>{{range .Levels}}<span class="sev {{severity .Severity}}">{{.Severity}}</span>{{end}}</td></tr>
+          {{- end}}
+          </tbody>
+        </table>
+        <h3>How to fix it</h3>
+        <p>{{text (index .Rules 0).Fix}}</p>
+        <p>The keys listed as LOW are public or test keys: keep test keys out of release builds, and restrict
+          public ones.</p>
+        {{- else}}
+        {{- range .Rules}}
+        <article class="rule" id="{{.ID}}">
+          <h3><a class="rule-id" href="#{{.ID}}">{{.ID}}{{if eq .ID "JRS-TRACKER"}}-&lt;number&gt;{{end}}</a> {{.Title}}</h3>
+          {{template "levels" .Levels}}
+          <h4>What it detects</h4>
+          <p>{{text .Detects}}</p>
+          {{- if .Risk}}
+          <h4>Why it matters</h4>
+          <p>{{text .Risk}}</p>
+          {{- end}}
+          <h4>How to fix it</h4>
+          <p>{{text .Fix}}</p>
+          {{template "refs" .}}
+        </article>
+        {{- end}}
+        {{- end}}
+      </section>
+      {{- end}}
+{{template "foot" .}}{{end}}

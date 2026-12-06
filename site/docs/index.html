@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started · Jarsight docs</title>
+  <meta name="description" content="Install Jarsight, scan your first APK and add it to your CI pipeline.">
+  <link rel="canonical" href="https://jarsight.dev/docs/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jarsight">
+  <meta property="og:url" content="https://jarsight.dev/docs/">
+  <meta property="og:title" content="Getting started · Jarsight docs">
+  <meta property="og:description" content="Install Jarsight, scan your first APK and add it to your CI pipeline.">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#071811">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs">
+  <header class="wrap top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30"> Jarsight</a>
+    <nav>
+      <a href="/docs/">Docs</a>
+      <a href="/docs/rules/">Rules</a>
+      <a href="https://github.com/jarsight/jarsight">GitHub</a>
+    </nav>
+  </header>
+  <div class="wrap layout">
+    <aside class="side">
+      <nav aria-label="Documentation">
+        <p class="side-title">Documentation</p>
+        <ul>
+          <li><a href="/docs/" class="active" aria-current="page">Getting started</a></li>
+          <li><a href="/docs/usage/">Usage</a></li>
+          <li><a href="/docs/output/">Output formats</a></li>
+          <li><a href="/docs/severities/">Severities</a></li>
+          <li><a href="/docs/rules/">Rules</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <main class="content">
+      <h1>Getting started</h1>
+      <p class="lead">Jarsight is an open source scanner for Android apps. Give it an APK and it lists the libraries
+        inside, their known vulnerabilities, insecure settings, hard-coded secrets and tracking SDKs.</p>
+      <p class="note"><strong>Alpha</strong> Jarsight is in early testing: expect false positives and missed libraries.
+        <a href="https://github.com/jarsight/jarsight/issues/new/choose">Tell us what it got wrong</a>.</p>
+      <h2 id="install">Install</h2>
+      <p>Download the archive for your system from the
+        <a href="https://github.com/jarsight/jarsight/releases">releases page</a>, check it against the checksums file
+        of the release, and put <code>jarsight</code> in your <code>PATH</code>:</p>
+      <pre><code>gh attestation verify jarsight_*_linux_amd64.tar.gz --repo jarsight/jarsight   # optional: built by our CI
+sha256sum --ignore-missing -c jarsight_*_checksums.txt
+tar xzf jarsight_*_linux_amd64.tar.gz jarsight
+./jarsight version</code></pre>
+      <p>Or build it from source with <a href="https://go.dev/dl/">Go</a>:</p>
+      <pre><code>git clone https://github.com/jarsight/jarsight.git
+cd jarsight
+make build
+./jarsight version</code></pre>
+      <h2 id="first-scan">Scan an app</h2>
+      <pre><code>jarsight scan app.apk</code></pre>
+      <p>The table lists each finding with its severity and rule ID. Every finding links to its entry in
+        <a href="/docs/rules/">Rules</a>, which explains what it means and how to fix it. Start with the CRITICAL and
+        HIGH ones:</p>
+      <pre><code>jarsight scan --severity high app.apk</code></pre>
+      <p>Jarsight works on the release APK itself, after minification, so it sees what your build really ships, not
+        only what Gradle declared. It also scans split APKs and <code>.apks</code>, <code>.xapk</code> and
+        <code>.apkm</code> bundles: see <a href="/docs/usage/#splits">Usage</a>.</p>
+      <h2 id="ci">Add it to CI</h2>
+      <p>On GitHub, the <a href="https://github.com/marketplace/actions/jarsight-apk-scan">Jarsight APK scan action</a>
+        installs a verified release, scans your APK, uploads the findings to <strong>Security → Code scanning</strong>
+        and can fail the build:</p>
+      <pre><code>jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      # ... build your app
+      - uses: jarsight/action@v1
+        with:
+          app: app/build/outputs/apk/release/app-release.apk
+          fail-on: high
+          sbom-file: jarsight.cdx.json</code></pre>
+      <p>In other CI systems, run the binary with <code>--format sarif</code> or <code>--format cyclonedx</code> and
+        <code>--exit-code</code>:</p>
+      <pre><code>jarsight scan --format sarif --output jarsight.sarif --severity high --exit-code 1 app.apk</code></pre>
+      <h2 id="next">Next steps</h2>
+      <ul>
+        <li><a href="/docs/usage/">Usage</a>: every flag, exit code and environment variable.</li>
+        <li><a href="/docs/output/">Output formats</a>: table, JSON, SARIF and CycloneDX.</li>
+        <li><a href="/docs/severities/">Severities</a>: how CRITICAL, HIGH, MEDIUM and LOW are assigned.</li>
+        <li><a href="/docs/rules/">Rules</a>: what each finding means and how to fix it.</li>
+      </ul>
+    </main>
+  </div>
+  <footer class="wrap">
+    <p><a href="https://github.com/jarsight/jarsight">GitHub</a> · <a href="https://github.com/jarsight/jarsight/issues/new/choose">Report a problem with these docs</a> · Apache License 2.0</p>
+    <p class="small">Tracker signatures from the <a href="https://reports.exodus-privacy.eu.org">Exodus Privacy</a>
+      tracker database (Open Database License), enriched with <a href="https://www.tweasel.org">tweasel</a> data (CC0).
+      Secret patterns from <a href="https://github.com/gitleaks/gitleaks">gitleaks</a> (MIT License).
+      JavaScript library data from <a href="https://github.com/RetireJS/retire.js">Retire.js</a> (Apache License 2.0).
+      Vulnerability data from <a href="https://osv.dev">OSV.dev</a>. This website has no cookies, analytics or JavaScript.</p>
+  </footer>
+</body>
+</html>

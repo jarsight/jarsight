@@ -173,6 +173,12 @@ clean; use `--offline` to scan without it.
 
 ## What Jarsight checks
 
+The [documentation](https://jarsight.dev/docs/rules/) explains every rule:
+its severity, what it detects, why it matters and how to fix it. Each
+finding in a report links to its rule (`help` in JSON, `helpUri` in SARIF).
+How severities are assigned is explained in
+[Severities](https://jarsight.dev/docs/severities/).
+
 ### Manifest
 
 | Rule | Finding |

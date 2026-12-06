@@ -40,6 +40,11 @@ versions may contain breaking changes).
   are decompressed once, for the inventory and these checks.
 - Reports list the permissions the app requests (`target.permissions`),
   marking the dangerous and special-access ones; the table shows them.
+- Documentation at <https://jarsight.dev/docs/>: usage, output formats,
+  severity criteria and every rule with what it detects, why it matters and
+  how to fix it. It is generated from the code (`tools/gen-docs`), and each
+  finding links to its rule: `help` in JSON, `helpUri` in SARIF and a
+  "How to fix" line in the table.
 - govulncheck runs in CI, every week and before each release
   (`make vulncheck`).
 - Fuzz tests for the signature parsers (PKCS#7, X.509, v2/v3 blocks, APK

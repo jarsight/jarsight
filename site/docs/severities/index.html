@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Severities · Jarsight docs</title>
+  <meta name="description" content="How Jarsight assigns CRITICAL, HIGH, MEDIUM and LOW to its findings, rule by rule.">
+  <link rel="canonical" href="https://jarsight.dev/docs/severities/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jarsight">
+  <meta property="og:url" content="https://jarsight.dev/docs/severities/">
+  <meta property="og:title" content="Severities · Jarsight docs">
+  <meta property="og:description" content="How Jarsight assigns CRITICAL, HIGH, MEDIUM and LOW to its findings, rule by rule.">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#071811">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs">
+  <header class="wrap top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30"> Jarsight</a>
+    <nav>
+      <a href="/docs/">Docs</a>
+      <a href="/docs/rules/">Rules</a>
+      <a href="https://github.com/jarsight/jarsight">GitHub</a>
+    </nav>
+  </header>
+  <div class="wrap layout">
+    <aside class="side">
+      <nav aria-label="Documentation">
+        <p class="side-title">Documentation</p>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/usage/">Usage</a></li>
+          <li><a href="/docs/output/">Output formats</a></li>
+          <li><a href="/docs/severities/" class="active" aria-current="page">Severities</a></li>
+          <li><a href="/docs/rules/">Rules</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <main class="content">
+      <h1>Severities</h1>
+      <p class="lead">Every finding has a severity: CRITICAL, HIGH, MEDIUM or LOW. Vulnerabilities take theirs from the
+        advisory; for Jarsight's own rules, this page explains the criteria and lists the severity of each rule.</p>
+      <h2 id="criteria">Criteria</h2>
+      <p>There is no standard severity for configuration and code issues: OWASP's MASVS and MASTG describe what to
+        test, not how much each issue weighs, and every tool decides for its own checks. Jarsight weighs how easy an
+        issue is to exploit against what an attacker gains, a simplified form of the
+        <a href="https://owasp.org/www-community/OWASP_Risk_Rating_Methodology">OWASP Risk Rating Methodology</a>:</p>
+      <table>
+        <thead><tr><th>Severity</th><th>Criterion</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sev critical">CRITICAL</span></td><td>Anyone who downloads the app can use it against the company directly, with no other condition: embedded credentials.</td></tr>
+          <tr><td><span class="sev high">HIGH</span></td><td>Exploitable without unusual conditions, with a serious impact on the app or its data.</td></tr>
+          <tr><td><span class="sev medium">MEDIUM</span></td><td>A real risk that needs one more condition (being on the same network, another app installed), or an insecure setting chosen on purpose.</td></tr>
+          <tr><td><span class="sev low">LOW</span></td><td>Needs malware on the device or an old Android version, is Android's default rather than a choice, or is a missing good practice.</td></tr>
+        </tbody>
+      </table>
+      <p>When a rule covers both a setting chosen explicitly and Android's default, the explicit one is one level
+        higher: it is a decision, and it applies on every Android version. If you disagree with a finding for your
+        app, review it and leave it out with <code>--ignore-rule</code>; the report says how many findings were left
+        out.</p>
+      <h2 id="rules">Severity of each rule</h2>
+      <h3 id="critical"><span class="sev critical">CRITICAL</span></h3>
+      <table>
+        <thead><tr><th>Rule</th><th>Title</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-AWS-ACCESS-KEY-ID"><code>JRS-SECRET-AWS-ACCESS-KEY-ID</code></a></td><td>AWS access key ID</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-GOOGLE-OAUTH-CLIENT-SECRET"><code>JRS-SECRET-GOOGLE-OAUTH-CLIENT-SECRET</code></a></td><td>Google OAuth client secret</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-STRIPE-LIVE-SECRET-KEY"><code>JRS-SECRET-STRIPE-LIVE-SECRET-KEY</code></a></td><td>Stripe live secret key</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-STRIPE-LIVE-RESTRICTED-KEY"><code>JRS-SECRET-STRIPE-LIVE-RESTRICTED-KEY</code></a></td><td>Stripe live restricted key</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-GITHUB-TOKEN"><code>JRS-SECRET-GITHUB-TOKEN</code></a></td><td>GitHub token</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-GITHUB-FINE-GRAINED-TOKEN"><code>JRS-SECRET-GITHUB-FINE-GRAINED-TOKEN</code></a></td><td>GitHub fine-grained personal access token</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-SLACK-TOKEN"><code>JRS-SECRET-SLACK-TOKEN</code></a></td><td>Slack token</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-SENDGRID-API-KEY"><code>JRS-SECRET-SENDGRID-API-KEY</code></a></td><td>SendGrid API key</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-OPENAI-API-KEY"><code>JRS-SECRET-OPENAI-API-KEY</code></a></td><td>OpenAI API key</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-ANTHROPIC-API-KEY"><code>JRS-SECRET-ANTHROPIC-API-KEY</code></a></td><td>Anthropic API key</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-PRIVATE-KEY"><code>JRS-SECRET-PRIVATE-KEY</code></a></td><td>Private key</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#secrets-gitleaks"><code>JRS-SECRET-GL-*</code></a></td><td>84 token formats imported from gitleaks</td><td>always</td></tr>
+        </tbody>
+      </table>
+      <h3 id="high"><span class="sev high">HIGH</span></h3>
+      <table>
+        <thead><tr><th>Rule</th><th>Title</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-001"><code>JRS-MANIFEST-001</code></a></td><td>Application is debuggable</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-006"><code>JRS-MANIFEST-006</code></a></td><td>User-installed CAs trusted</td><td>the <code>base-config</code> of the network security configuration trusts user certificates for every connection</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SIGN-003"><code>JRS-SIGN-003</code></a></td><td>APK signed with a weak key</td><td>an RSA or DSA key under 1024 bits, or an EC key under 224 bits</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-CORDOVA-001"><code>JRS-CORDOVA-001</code></a></td><td>Cordova WebView can navigate to any site</td><td>always</td></tr>
+        </tbody>
+      </table>
+      <h3 id="medium"><span class="sev medium">MEDIUM</span></h3>
+      <table>
+        <thead><tr><th>Rule</th><th>Title</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-002"><code>JRS-MANIFEST-002</code></a></td><td>Application data can be backed up</td><td><code>android:allowBackup=&#34;true&#34;</code> is set explicitly, without backup rules</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-003"><code>JRS-MANIFEST-003</code></a></td><td>Cleartext traffic permitted</td><td>cleartext traffic is enabled explicitly for all domains (<code>android:usesCleartextTraffic=&#34;true&#34;</code> or <code>cleartextTrafficPermitted=&#34;true&#34;</code> in <code>base-config</code>)</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-004"><code>JRS-MANIFEST-004</code></a></td><td>Exported component not protected by a permission</td><td>a service, broadcast receiver or content provider</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-006"><code>JRS-MANIFEST-006</code></a></td><td>User-installed CAs trusted</td><td>user certificates are trusted by default (<code>targetSdkVersion</code> below 24), only for some domains, or by <code>debug-overrides</code> in a debuggable build</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SIGN-001"><code>JRS-SIGN-001</code></a></td><td>APK signed with the Android debug certificate</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SIGN-002"><code>JRS-SIGN-002</code></a></td><td>APK signed only with the v1 (JAR) scheme</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SIGN-003"><code>JRS-SIGN-003</code></a></td><td>APK signed with a weak key</td><td>an RSA or DSA key of 1024 to 2047 bits</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SIGN-004"><code>JRS-SIGN-004</code></a></td><td>v1 signature uses a weak digest</td><td>MD5</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-CORDOVA-004"><code>JRS-CORDOVA-004</code></a></td><td>Cordova app loads its pages from file:// URLs</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-CORDOVA-005"><code>JRS-CORDOVA-005</code></a></td><td>Cordova WebView can navigate to a cleartext site</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-NATIVE-001"><code>JRS-NATIVE-001</code></a></td><td>Native libraries with an executable stack</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-NATIVE-002"><code>JRS-NATIVE-002</code></a></td><td>Native libraries with writable and executable segments</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-NATIVE-003"><code>JRS-NATIVE-003</code></a></td><td>Native libraries with text relocations</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-SLACK-WEBHOOK"><code>JRS-SECRET-SLACK-WEBHOOK</code></a></td><td>Slack incoming webhook</td><td>always</td></tr>
+        </tbody>
+      </table>
+      <h3 id="low"><span class="sev low">LOW</span></h3>
+      <table>
+        <thead><tr><th>Rule</th><th>Title</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-002"><code>JRS-MANIFEST-002</code></a></td><td>Application data can be backed up</td><td><code>android:allowBackup</code> is not set (it defaults to <code>true</code>), or backup rules are defined</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-003"><code>JRS-MANIFEST-003</code></a></td><td>Cleartext traffic permitted</td><td>it is enabled by default (<code>targetSdkVersion</code> below 28), or only for some domains</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-004"><code>JRS-MANIFEST-004</code></a></td><td>Exported component not protected by a permission</td><td>an activity</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-005"><code>JRS-MANIFEST-005</code></a></td><td>Supports Android versions older than 7.0</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-007"><code>JRS-MANIFEST-007</code></a></td><td>Application is a test build</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-008"><code>JRS-MANIFEST-008</code></a></td><td>Activities open to task hijacking (StrandHogg)</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-009"><code>JRS-MANIFEST-009</code></a></td><td>Opts out of scoped storage</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-MANIFEST-010"><code>JRS-MANIFEST-010</code></a></td><td>Web links not verified</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SIGN-004"><code>JRS-SIGN-004</code></a></td><td>v1 signature uses a weak digest</td><td>SHA-1</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SIGN-005"><code>JRS-SIGN-005</code></a></td><td>Signing certificate has expired</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-CORDOVA-002"><code>JRS-CORDOVA-002</code></a></td><td>Cordova app can reach any network origin</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-CORDOVA-003"><code>JRS-CORDOVA-003</code></a></td><td>Cordova app can open any URL in other apps</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-NATIVE-004"><code>JRS-NATIVE-004</code></a></td><td>Native libraries without RELRO</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-NATIVE-005"><code>JRS-NATIVE-005</code></a></td><td>Native libraries without stack canaries</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-NETWORK-001"><code>JRS-NETWORK-001</code></a></td><td>Cleartext HTTP URLs</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-GOOGLE-API-KEY"><code>JRS-SECRET-GOOGLE-API-KEY</code></a></td><td>Google API key</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-SECRET-FIREBASE-DATABASE-URL"><code>JRS-SECRET-FIREBASE-DATABASE-URL</code></a></td><td>Firebase Realtime Database URL</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#JRS-TRACKER"><code>JRS-TRACKER</code></a></td><td>Tracker</td><td>always</td></tr>
+          <tr><td><a href="/docs/rules/#secrets-gitleaks"><code>JRS-SECRET-GL-*</code></a></td><td>4 public or test keys imported from gitleaks</td><td>always</td></tr>
+        </tbody>
+      </table>
+      <h2 id="vulnerabilities">Vulnerabilities</h2>
+      <p>Known vulnerabilities in the app's libraries take the severity of their advisory:</p>
+      <ul>
+        <li>Advisories from OSV.dev: the severity of the GitHub Advisory Database when it has one (MODERATE is shown
+          as MEDIUM), otherwise the CVSS v3 base score, in the bands of the
+          <a href="https://www.first.org/cvss/v3.1/specification-document">CVSS specification</a>: 9.0–10.0 CRITICAL,
+          7.0–8.9 HIGH, 4.0–6.9 MEDIUM, 0.1–3.9 LOW.</li>
+        <li>JavaScript libraries: the severity Retire.js gives each vulnerability.</li>
+      </ul>
+      <p>In SARIF reports, GitHub code scanning ranks alerts by a score: the CVSS score of vulnerabilities, and 9.5,
+        8.0, 5.5 or 2.0 for the other findings, by severity.</p>
+    </main>
+  </div>
+  <footer class="wrap">
+    <p><a href="https://github.com/jarsight/jarsight">GitHub</a> · <a href="https://github.com/jarsight/jarsight/issues/new/choose">Report a problem with these docs</a> · Apache License 2.0</p>
+    <p class="small">Tracker signatures from the <a href="https://reports.exodus-privacy.eu.org">Exodus Privacy</a>
+      tracker database (Open Database License), enriched with <a href="https://www.tweasel.org">tweasel</a> data (CC0).
+      Secret patterns from <a href="https://github.com/gitleaks/gitleaks">gitleaks</a> (MIT License).
+      JavaScript library data from <a href="https://github.com/RetireJS/retire.js">Retire.js</a> (Apache License 2.0).
+      Vulnerability data from <a href="https://osv.dev">OSV.dev</a>. This website has no cookies, analytics or JavaScript.</p>
+  </footer>
+</body>
+</html>

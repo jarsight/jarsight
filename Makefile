@@ -5,7 +5,7 @@ COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE    ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
-.PHONY: all build test vet lint fmt tidy notices notices-check vulncheck check snapshot clean
+.PHONY: all build test vet lint fmt tidy notices notices-check docs vulncheck check snapshot clean
 
 all: check build
 
@@ -33,6 +33,11 @@ notices:
 
 notices-check:
 	go run ./tools/third-party-notices -check
+
+# site/docs/ is generated from the rule catalog and the flags; tests fail
+# when it is out of date.
+docs:
+	go run ./tools/gen-docs
 
 # Known vulnerabilities in reachable code (needs network; also run in CI).
 vulncheck:

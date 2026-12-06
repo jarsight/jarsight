@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usage · Jarsight docs</title>
+  <meta name="description" content="Every command, flag, exit code and environment variable of the jarsight command.">
+  <link rel="canonical" href="https://jarsight.dev/docs/usage/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jarsight">
+  <meta property="og:url" content="https://jarsight.dev/docs/usage/">
+  <meta property="og:title" content="Usage · Jarsight docs">
+  <meta property="og:description" content="Every command, flag, exit code and environment variable of the jarsight command.">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#071811">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs">
+  <header class="wrap top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30"> Jarsight</a>
+    <nav>
+      <a href="/docs/">Docs</a>
+      <a href="/docs/rules/">Rules</a>
+      <a href="https://github.com/jarsight/jarsight">GitHub</a>
+    </nav>
+  </header>
+  <div class="wrap layout">
+    <aside class="side">
+      <nav aria-label="Documentation">
+        <p class="side-title">Documentation</p>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/usage/" class="active" aria-current="page">Usage</a></li>
+          <li><a href="/docs/output/">Output formats</a></li>
+          <li><a href="/docs/severities/">Severities</a></li>
+          <li><a href="/docs/rules/">Rules</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <main class="content">
+      <h1>Usage</h1>
+      <p class="lead">Jarsight has two commands: <code>jarsight scan</code> analyzes an app, and
+        <code>jarsight version</code> prints the version, commit and build date.</p>
+      <h2 id="scan">jarsight scan</h2>
+      <pre><code>jarsight scan [flags] &lt;app.apk&gt; [split.apk...]</code></pre>
+      <p>The app can be one APK, a base APK followed by its split APKs, or a bundle file that holds them:
+        <code>.apks</code> (bundletool), <code>.xapk</code> or <code>.apkm</code>.</p>
+      <pre><code>jarsight scan app.apk                                   # table on the terminal
+jarsight scan -f json -o report.json app.apk            # full machine-readable report
+jarsight scan -f sarif -o jarsight.sarif app.apk        # GitHub code scanning
+jarsight scan -f cyclonedx -o sbom.cdx.json app.apk     # SBOM for Dependency-Track
+jarsight scan --offline app.apk                         # no network access at all
+jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH or CRITICAL
+jarsight scan --ignore-rule JRS-MANIFEST-006 app.apk    # leave out a reviewed rule
+jarsight scan base.apk split_config.arm64_v8a.apk       # base APK and its splits
+jarsight scan app.apks                                  # bundle file</code></pre>
+      <h2 id="flags">Flags</h2>
+      <table>
+        <thead><tr><th>Flag</th><th>Value</th><th>Default</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr id="flag-exit-code"><td><code>--exit-code</code></td><td>int</td><td><code>0</code></td><td>exit code to return when findings at or above --severity are reported (default 0: always succeed)</td></tr>
+          <tr id="flag-format"><td><code>-f, --format</code></td><td>string</td><td><code>table</code></td><td>output format (table, json, sarif, cyclonedx)</td></tr>
+          <tr id="flag-ignore-rule"><td><code>--ignore-rule</code></td><td>stringSlice</td><td></td><td>leave out findings of these rule, advisory or CVE IDs, once reviewed and accepted (repeatable or comma-separated)</td></tr>
+          <tr id="flag-list-components"><td><code>--list-components</code></td><td></td><td></td><td>table format: list every detected component, not just how many there are</td></tr>
+          <tr id="flag-offline"><td><code>--offline</code></td><td></td><td></td><td>do not make any network requests (skips the online vulnerability lookup)</td></tr>
+          <tr id="flag-output"><td><code>-o, --output</code></td><td>string</td><td></td><td>write the report to this file instead of stdout</td></tr>
+          <tr id="flag-severity"><td><code>-s, --severity</code></td><td>string</td><td><code>UNKNOWN</code></td><td>minimum severity to report: findings at this level or above are shown (UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL)</td></tr>
+          <tr id="flag-show-warnings"><td><code>--show-warnings</code></td><td></td><td></td><td>table format: list the scan warnings, not just how many there are</td></tr>
+        </tbody>
+      </table>
+      <h3 id="severity">Filtering by severity</h3>
+      <p><code>--severity</code> is a threshold: <code>--severity medium</code> reports MEDIUM, HIGH and CRITICAL
+        findings. With <code>--exit-code</code>, the scan fails only when findings at or above the threshold remain,
+        which is how a CI job is made to fail. See <a href="/docs/severities/">Severities</a>.</p>
+      <h3 id="ignore-rule">Ignoring reviewed findings</h3>
+      <p><code>--ignore-rule</code> takes Jarsight rule IDs (<code>JRS-MANIFEST-008</code>), advisory IDs
+        (<code>GHSA-…</code>) and CVE IDs, repeated or separated by commas. Use it for findings you have reviewed and
+        accepted, such as a key you know has no permissions. The report always says how many findings were left
+        out, so nothing is hidden silently.</p>
+      <h3 id="splits">Split APKs and bundles</h3>
+      <p>Apps installed from Google Play are usually split into a base APK and configuration splits (native libraries
+        per ABI, languages, screen densities). Give them all to scan the whole app: pull them from a device with
+        <code>adb shell pm path &lt;package&gt;</code> and <code>adb pull</code>, or pass the bundle file. Paths in the
+        report then start with the APK's name, such as
+        <code>split_config.arm64_v8a.apk!lib/arm64-v8a/libcrypto.so</code>. Manifest and signature checks run on the
+        base APK.</p>
+      <h2 id="exit-codes">Exit codes</h2>
+      <table>
+        <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>The scan finished (and, with <code>--exit-code</code>, no findings remain at or above <code>--severity</code>).</td></tr>
+          <tr><td><code>1</code></td><td>Error: unreadable file, not an APK, failed vulnerability lookup…</td></tr>
+          <tr><td>the value of <code>--exit-code</code></td><td>Findings remain at or above <code>--severity</code>.</td></tr>
+        </tbody>
+      </table>
+      <h2 id="environment">Environment variables</h2>
+      <table>
+        <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>NO_COLOR</code></td><td>Disable colors in the table output (<a href="https://no-color.org">no-color.org</a>).</td></tr>
+          <tr><td><code>JARSIGHT_CACHE_DIR</code></td><td>Where vulnerability records are cached (default: the user cache directory, e.g. <code>~/.cache/jarsight</code>).</td></tr>
+          <tr><td><code>JARSIGHT_OSV_URL</code></td><td>Base URL of an OSV API mirror (default <code>https://api.osv.dev</code>).</td></tr>
+        </tbody>
+      </table>
+      <h2 id="network">What leaves your machine</h2>
+      <p>Jarsight analyzes the APK locally. The only network access is the vulnerability lookup in
+        <a href="https://osv.dev">OSV.dev</a>, which receives the ecosystem, name and version of each detected Maven
+        library and Cordova plugin, and nothing else: never the APK, its package name, its hash or the secrets found
+        in it. <code>--offline</code> turns the lookup off.</p>
+    </main>
+  </div>
+  <footer class="wrap">
+    <p><a href="https://github.com/jarsight/jarsight">GitHub</a> · <a href="https://github.com/jarsight/jarsight/issues/new/choose">Report a problem with these docs</a> · Apache License 2.0</p>
+    <p class="small">Tracker signatures from the <a href="https://reports.exodus-privacy.eu.org">Exodus Privacy</a>
+      tracker database (Open Database License), enriched with <a href="https://www.tweasel.org">tweasel</a> data (CC0).
+      Secret patterns from <a href="https://github.com/gitleaks/gitleaks">gitleaks</a> (MIT License).
+      JavaScript library data from <a href="https://github.com/RetireJS/retire.js">Retire.js</a> (Apache License 2.0).
+      Vulnerability data from <a href="https://osv.dev">OSV.dev</a>. This website has no cookies, analytics or JavaScript.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rules · Jarsight docs</title>
+  <meta name="description" content="Every Jarsight rule: what it detects, its severity, why it matters and how to fix it.">
+  <link rel="canonical" href="https://jarsight.dev/docs/rules/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jarsight">
+  <meta property="og:url" content="https://jarsight.dev/docs/rules/">
+  <meta property="og:title" content="Rules · Jarsight docs">
+  <meta property="og:description" content="Every Jarsight rule: what it detects, its severity, why it matters and how to fix it.">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#071811">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs">
+  <header class="wrap top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30"> Jarsight</a>
+    <nav>
+      <a href="/docs/">Docs</a>
+      <a href="/docs/rules/">Rules</a>
+      <a href="https://github.com/jarsight/jarsight">GitHub</a>
+    </nav>
+  </header>
+  <div class="wrap layout">
+    <aside class="side">
+      <nav aria-label="Documentation">
+        <p class="side-title">Documentation</p>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/usage/">Usage</a></li>
+          <li><a href="/docs/output/">Output formats</a></li>
+          <li><a href="/docs/severities/">Severities</a></li>
+          <li><a href="/docs/rules/" class="active" aria-current="page">Rules</a></li>
+        </ul>
+        <p class="side-title">Rules</p>
+        <ul>
+          <li><a href="#manifest">Manifest</a></li>
+          <li><a href="#signing">Signing</a></li>
+          <li><a href="#cordova">Cordova</a></li>
+          <li><a href="#native">Native libraries</a></li>
+          <li><a href="#network">Network</a></li>
+          <li><a href="#secrets">Secrets</a></li>
+          <li><a href="#secrets-gitleaks">Secrets from gitleaks</a></li>
+          <li><a href="#trackers">Trackers</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <main class="content">
+      <h1>Rules</h1>
+      <p class="lead">Jarsight has 129 rules. Each finding in a report carries its rule ID and a link to
+        its entry on this page, with what the rule detects, why it matters and how to fix it.</p>
+      <p>Severities follow the criteria in <a href="/docs/severities/">Severities</a>. Some rules report a different
+        severity depending on the case, which is listed under the rule. Once you have reviewed a finding and accepted
+        it, leave it out of future reports with <code>--ignore-rule &lt;ID&gt;</code>.</p>
+      <p>Vulnerabilities in libraries are not listed here: their IDs are those of the advisories (CVE, GHSA, Retire.js),
+        and their severity comes from the advisory. See <a href="/docs/severities/#vulnerabilities">Severities</a>.</p>
+      <section class="rule-section" id="manifest">
+        <h2>Manifest</h2>
+        <p>Checks of <code>AndroidManifest.xml</code> and the network security configuration it points to.</p>
+        <article class="rule" id="JRS-MANIFEST-001">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-001">JRS-MANIFEST-001</a> Application is debuggable</h3>
+          <ul class="levels">
+  <li><span class="sev high">HIGH</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p><code>android:debuggable=&#34;true&#34;</code> on the <code>&lt;application&gt;</code> element.</p>
+          <h4>Why it matters</h4>
+          <p>Anyone with physical or ADB access to a device can attach a debugger to the app, read and change its memory, and run commands with its permissions (<code>run-as</code>), including reading its private files. Release builds should never be debuggable.</p>
+          <h4>How to fix it</h4>
+          <p>Remove <code>android:debuggable</code> from the manifest and let the build system set it: Gradle makes debug builds debuggable and release builds not. Check that <code>debuggable</code> is not set to <code>true</code> in the <code>release</code> build type.</p>
+          <p class="refs"><a href="https://developer.android.com/guide/topics/manifest/application-element#debug">https://developer.android.com/guide/topics/manifest/application-element#debug</a> · <a href="https://cwe.mitre.org/data/definitions/489.html">CWE-489</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-002">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-002">JRS-MANIFEST-002</a> Application data can be backed up</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span> <code>android:allowBackup=&#34;true&#34;</code> is set explicitly, without backup rules</li>
+  <li><span class="sev low">LOW</span> <code>android:allowBackup</code> is not set (it defaults to <code>true</code>), or backup rules are defined</li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Apps whose data is included in Android backups and device-to-device transfers.</p>
+          <h4>Why it matters</h4>
+          <p>Files, databases and shared preferences of the app end up in backups, where they can be extracted (for example with <code>adb backup</code> on older Android versions) or restored onto another device, together with tokens and session data.</p>
+          <h4>How to fix it</h4>
+          <p>Set <code>android:allowBackup=&#34;false&#34;</code> if the app does not need backups. Otherwise, define which files are backed up with <code>android:dataExtractionRules</code> (Android 12+) and <code>android:fullBackupContent</code>, and leave out tokens, keys and personal data.</p>
+          <p class="refs"><a href="https://developer.android.com/guide/topics/data/autobackup">https://developer.android.com/guide/topics/data/autobackup</a> · <a href="https://developer.android.com/guide/topics/manifest/application-element#allowbackup">https://developer.android.com/guide/topics/manifest/application-element#allowbackup</a> · <a href="https://cwe.mitre.org/data/definitions/530.html">CWE-530</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-003">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-003">JRS-MANIFEST-003</a> Cleartext traffic permitted</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span> cleartext traffic is enabled explicitly for all domains (<code>android:usesCleartextTraffic=&#34;true&#34;</code> or <code>cleartextTrafficPermitted=&#34;true&#34;</code> in <code>base-config</code>)</li>
+  <li><span class="sev low">LOW</span> it is enabled by default (<code>targetSdkVersion</code> below 28), or only for some domains</li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Apps whose network security policy lets them use unencrypted HTTP.</p>
+          <h4>Why it matters</h4>
+          <p>HTTP traffic can be read and modified by anyone on the network path: public Wi-Fi, a compromised router, a malicious VPN. Pages and data loaded over HTTP can be replaced.</p>
+          <h4>How to fix it</h4>
+          <p>Use HTTPS for every connection and block cleartext traffic: set <code>android:usesCleartextTraffic=&#34;false&#34;</code>, or <code>cleartextTrafficPermitted=&#34;false&#34;</code> in the <code>base-config</code> of the network security configuration. If a server cannot use HTTPS, allow cleartext only for its domain in a <code>domain-config</code>.</p>
+          <p class="refs"><a href="https://developer.android.com/privacy-and-security/security-config#CleartextTrafficPermitted">https://developer.android.com/privacy-and-security/security-config#CleartextTrafficPermitted</a> · <a href="https://developer.android.com/privacy-and-security/risks/cleartext-communications">https://developer.android.com/privacy-and-security/risks/cleartext-communications</a> · <a href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-004">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-004">JRS-MANIFEST-004</a> Exported component not protected by a permission</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span> a service, broadcast receiver or content provider</li>
+  <li><span class="sev low">LOW</span> an activity</li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Activities, services, receivers and providers that other apps can start or query (<code>android:exported=&#34;true&#34;</code>, or exported implicitly by an intent filter on old target SDKs) and that are not protected by a permission, or only by a <code>normal</code> or <code>dangerous</code> one, which any app can obtain. The launcher activity is not reported.</p>
+          <h4>Why it matters</h4>
+          <p>Any app on the device can call the component with data it chooses. Depending on what the component does, that can leak data, trigger actions on the user&#39;s behalf or reach code that was meant to be internal. Services, receivers and providers usually do more with their input than activities.</p>
+          <h4>How to fix it</h4>
+          <p>Set <code>android:exported=&#34;false&#34;</code> on components that only the app itself uses. For components that other apps must reach, require a permission (<code>android:permission</code>, with <code>protectionLevel=&#34;signature&#34;</code> for your own apps) and validate every input.</p>
+          <p class="refs"><a href="https://developer.android.com/privacy-and-security/risks/android-exported">https://developer.android.com/privacy-and-security/risks/android-exported</a> · <a href="https://developer.android.com/guide/topics/manifest/activity-element#exported">https://developer.android.com/guide/topics/manifest/activity-element#exported</a> · <a href="https://cwe.mitre.org/data/definitions/926.html">CWE-926</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-005">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-005">JRS-MANIFEST-005</a> Supports Android versions older than 7.0</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p><code>minSdkVersion</code> below 24.</p>
+          <h4>Why it matters</h4>
+          <p>The app can be installed on Android versions that no longer receive security updates, and that trust user-installed certificates by default and lack other platform protections.</p>
+          <h4>How to fix it</h4>
+          <p>Raise <code>minSdkVersion</code> when your users allow it. If old versions must stay supported, keep in mind that the platform protects the app less there.</p>
+          <p class="refs"><a href="https://developer.android.com/guide/topics/manifest/uses-sdk-element">https://developer.android.com/guide/topics/manifest/uses-sdk-element</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-006">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-006">JRS-MANIFEST-006</a> User-installed CAs trusted</h3>
+          <ul class="levels">
+  <li><span class="sev high">HIGH</span> the <code>base-config</code> of the network security configuration trusts user certificates for every connection</li>
+  <li><span class="sev medium">MEDIUM</span> user certificates are trusted by default (<code>targetSdkVersion</code> below 24), only for some domains, or by <code>debug-overrides</code> in a debuggable build</li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Apps that accept HTTPS certificates issued by certificate authorities the user (or someone with access to the device) installed.</p>
+          <h4>Why it matters</h4>
+          <p>Whoever installs a certificate authority on the device, such as malware, a company profile or an attacker with brief access, can intercept and change the app&#39;s HTTPS traffic.</p>
+          <h4>How to fix it</h4>
+          <p>Trust only system certificate authorities: remove <code>&lt;certificates src=&#34;user&#34;/&gt;</code> from the network security configuration, and target API 24 or later. To test with an intercepting proxy, trust user certificates only in <code>debug-overrides</code>, which apply to debuggable builds.</p>
+          <p class="refs"><a href="https://developer.android.com/privacy-and-security/security-config#TrustingAdditionalCas">https://developer.android.com/privacy-and-security/security-config#TrustingAdditionalCas</a> · <a href="https://cwe.mitre.org/data/definitions/295.html">CWE-295</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-007">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-007">JRS-MANIFEST-007</a> Application is a test build</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p><code>android:testOnly=&#34;true&#34;</code> on the <code>&lt;application&gt;</code> element.</p>
+          <h4>Why it matters</h4>
+          <p>Android Studio sets it on builds launched from the IDE. A test build is rarely meant to be distributed, and may include debug code or settings.</p>
+          <h4>How to fix it</h4>
+          <p>Distribute builds made with <code>./gradlew assembleRelease</code> (or <code>bundleRelease</code>), not the APK Android Studio installs when you run the app.</p>
+          <p class="refs"><a href="https://developer.android.com/guide/topics/manifest/application-element#testOnly">https://developer.android.com/guide/topics/manifest/application-element#testOnly</a> · <a href="https://cwe.mitre.org/data/definitions/489.html">CWE-489</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-008">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-008">JRS-MANIFEST-008</a> Activities open to task hijacking (StrandHogg)</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Apps that run on Android 10 or older (<code>minSdkVersion</code> below 30) with activities that use <code>launchMode=&#34;singleTask&#34;</code> or <code>allowTaskReparenting=&#34;true&#34;</code> and the default task affinity (the package name) or another non-empty one.</p>
+          <h4>Why it matters</h4>
+          <p>A malicious app installed on the same device can declare the same task affinity and place its own activity in the app&#39;s task. When the user opens the app, they see the attacker&#39;s screen, for example a fake login page, instead of the real one. Android 11 closed this; it requires malware on the device.</p>
+          <h4>How to fix it</h4>
+          <p>Set <code>android:taskAffinity=&#34;&#34;</code> on the reported activities, or on the <code>&lt;application&gt;</code> element for all of them, unless the app relies on task affinities. Avoid <code>allowTaskReparenting=&#34;true&#34;</code>.</p>
+          <p class="refs"><a href="https://developer.android.com/privacy-and-security/risks/strandhogg">https://developer.android.com/privacy-and-security/risks/strandhogg</a> · <a href="https://developer.android.com/guide/topics/manifest/activity-element#aff">https://developer.android.com/guide/topics/manifest/activity-element#aff</a> · <a href="https://cwe.mitre.org/data/definitions/1021.html">CWE-1021</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-009">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-009">JRS-MANIFEST-009</a> Opts out of scoped storage</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p><code>android:requestLegacyExternalStorage=&#34;true&#34;</code> with <code>targetSdkVersion</code> 29.</p>
+          <h4>Why it matters</h4>
+          <p>On Android 10, the app keeps the old model of shared storage, where files it writes to external storage can be read by other apps with storage permission.</p>
+          <h4>How to fix it</h4>
+          <p>Migrate to scoped storage (app-specific directories, MediaStore, the Storage Access Framework) and remove <code>requestLegacyExternalStorage</code>. Targeting API 30 or later ignores it.</p>
+          <p class="refs"><a href="https://developer.android.com/training/data-storage/use-cases#opt-out-in-production-app">https://developer.android.com/training/data-storage/use-cases#opt-out-in-production-app</a> · <a href="https://cwe.mitre.org/data/definitions/276.html">CWE-276</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-MANIFEST-010">
+          <h3><a class="rule-id" href="#JRS-MANIFEST-010">JRS-MANIFEST-010</a> Web links not verified</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Intent filters that open <code>http</code> and <code>https</code> links for named domains without <code>android:autoVerify=&#34;true&#34;</code>, in apps that run on Android 11 or older.</p>
+          <h4>Why it matters</h4>
+          <p>Without App Links verification, any app can register the same links. On older Android versions the user is asked which app opens them, and a malicious app can receive links meant for this one, with the tokens they may carry (password resets, OAuth redirects). If the links belong to other sites, this is expected.</p>
+          <h4>How to fix it</h4>
+          <p>Add <code>android:autoVerify=&#34;true&#34;</code> to the intent filter and publish <code>/.well-known/assetlinks.json</code> on each domain. Never send secrets in links that an unverified filter receives.</p>
+          <p class="refs"><a href="https://developer.android.com/training/app-links/verify-android-applinks">https://developer.android.com/training/app-links/verify-android-applinks</a> · <a href="https://cwe.mitre.org/data/definitions/939.html">CWE-939</a>
+</p>
+        </article>
+      </section>
+      <section class="rule-section" id="signing">
+        <h2>Signing</h2>
+        <p>Checks of the APK signature and the signing certificates.</p>
+        <article class="rule" id="JRS-SIGN-001">
+          <h3><a class="rule-id" href="#JRS-SIGN-001">JRS-SIGN-001</a> APK signed with the Android debug certificate</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>APKs signed with the debug certificate Android Studio generates (<code>CN=Android Debug</code>).</p>
+          <h4>Why it matters</h4>
+          <p>The app is a debug build, not the one meant for users, and the debug key is not protected like a release key: updates signed with it cannot be trusted.</p>
+          <h4>How to fix it</h4>
+          <p>Sign releases with your release key, or with Play App Signing, never with <code>debug.keystore</code>.</p>
+          <p class="refs"><a href="https://developer.android.com/studio/publish/app-signing">https://developer.android.com/studio/publish/app-signing</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SIGN-002">
+          <h3><a class="rule-id" href="#JRS-SIGN-002">JRS-SIGN-002</a> APK signed only with the v1 (JAR) scheme</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>APKs with a v1 (JAR) signature and no v2, v3 or v4 signature.</p>
+          <h4>Why it matters</h4>
+          <p>Android 5.0 to 8.0 without the December 2017 patch accept APKs with extra data that the v1 signature does not cover (Janus, CVE-2017-13156), so an attacker can inject code into a signed APK.</p>
+          <h4>How to fix it</h4>
+          <p>Sign with the v2 scheme or later: <code>apksigner</code> and the Android Gradle plugin do it by default unless <code>v2SigningEnabled false</code> is set.</p>
+          <p class="refs"><a href="https://source.android.com/docs/security/features/apksigning">https://source.android.com/docs/security/features/apksigning</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-13156">https://nvd.nist.gov/vuln/detail/CVE-2017-13156</a> · <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SIGN-003">
+          <h3><a class="rule-id" href="#JRS-SIGN-003">JRS-SIGN-003</a> APK signed with a weak key</h3>
+          <ul class="levels">
+  <li><span class="sev high">HIGH</span> an RSA or DSA key under 1024 bits, or an EC key under 224 bits</li>
+  <li><span class="sev medium">MEDIUM</span> an RSA or DSA key of 1024 to 2047 bits</li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Signing keys shorter than current recommendations.</p>
+          <h4>Why it matters</h4>
+          <p>Whoever recovers the private key can sign updates that Android installs over the app, with access to all its data. 1024-bit RSA is within reach of well-funded attackers; shorter keys, of anyone.</p>
+          <h4>How to fix it</h4>
+          <p>Rotate to a key of at least 2048 bits (RSA) or 256 bits (EC) with APK Signature Scheme v3 key rotation, or with Play App Signing.</p>
+          <p class="refs"><a href="https://source.android.com/docs/security/features/apksigning/v3">https://source.android.com/docs/security/features/apksigning/v3</a> · <a href="https://cwe.mitre.org/data/definitions/326.html">CWE-326</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SIGN-004">
+          <h3><a class="rule-id" href="#JRS-SIGN-004">JRS-SIGN-004</a> v1 signature uses a weak digest</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span> MD5</li>
+  <li><span class="sev low">LOW</span> SHA-1</li>
+</ul>
+          <h4>What it detects</h4>
+          <p>v1-only signatures whose digests are MD5 or SHA-1.</p>
+          <h4>Why it matters</h4>
+          <p>Collisions can be computed for MD5, and at a high cost for SHA-1, which would let an attacker replace signed content on devices that only check the v1 signature.</p>
+          <h4>How to fix it</h4>
+          <p>Sign with the v2 scheme or later, whose digests are SHA-256 or stronger.</p>
+          <p class="refs"><a href="https://source.android.com/docs/security/features/apksigning">https://source.android.com/docs/security/features/apksigning</a> · <a href="https://cwe.mitre.org/data/definitions/328.html">CWE-328</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SIGN-005">
+          <h3><a class="rule-id" href="#JRS-SIGN-005">JRS-SIGN-005</a> Signing certificate has expired</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Signing certificates past their validity date.</p>
+          <h4>Why it matters</h4>
+          <p>Android does not check certificate dates when it installs apps, but an expired certificate is a sign of an old or unmaintained signing setup, and some stores and tools reject it.</p>
+          <h4>How to fix it</h4>
+          <p>No action is needed for Android itself. For new apps, create keys valid for at least 25 years, as Google Play requires.</p>
+          <p class="refs"><a href="https://developer.android.com/studio/publish/app-signing">https://developer.android.com/studio/publish/app-signing</a>
+</p>
+        </article>
+      </section>
+      <section class="rule-section" id="cordova">
+        <h2>Cordova</h2>
+        <p>Checks of <code>config.xml</code> in Cordova apps, whose code runs in a WebView with access to native plugins.</p>
+        <article class="rule" id="JRS-CORDOVA-001">
+          <h3><a class="rule-id" href="#JRS-CORDOVA-001">JRS-CORDOVA-001</a> Cordova WebView can navigate to any site</h3>
+          <ul class="levels">
+  <li><span class="sev high">HIGH</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>An <code>&lt;allow-navigation&gt;</code> entry that matches every host (<code>*</code>, <code>http://*/*</code>, <code>https://*/*</code>).</p>
+          <h4>Why it matters</h4>
+          <p>The WebView can load any site in the app&#39;s main frame, where pages have access to every Cordova plugin: files, camera, contacts, whatever the app can do.</p>
+          <h4>How to fix it</h4>
+          <p>List only the origins the app must navigate to in <code>&lt;allow-navigation&gt;</code>, and open other links in the browser (<code>&lt;allow-intent&gt;</code>, or the InAppBrowser plugin, which has no plugin access).</p>
+          <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a> · <a href="https://cwe.mitre.org/data/definitions/749.html">CWE-749</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-CORDOVA-002">
+          <h3><a class="rule-id" href="#JRS-CORDOVA-002">JRS-CORDOVA-002</a> Cordova app can reach any network origin</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p><code>&lt;access origin=&#34;*&#34;&gt;</code>, which the default Cordova template includes.</p>
+          <h4>Why it matters</h4>
+          <p>The app&#39;s code can send requests to any server. Since cordova-android 4 it no longer controls navigation, so the risk is limited, but it removes a layer of defense.</p>
+          <h4>How to fix it</h4>
+          <p>List the servers the app uses in <code>&lt;access origin&gt;</code>, and set a Content Security Policy in <code>index.html</code>.</p>
+          <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a> · <a href="https://cwe.mitre.org/data/definitions/942.html">CWE-942</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-CORDOVA-003">
+          <h3><a class="rule-id" href="#JRS-CORDOVA-003">JRS-CORDOVA-003</a> Cordova app can open any URL in other apps</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p><code>&lt;allow-intent href=&#34;*&#34;&gt;</code>.</p>
+          <h4>Why it matters</h4>
+          <p>Any link in the app&#39;s pages can launch other apps with arbitrary URLs and schemes, which injected content can abuse.</p>
+          <h4>How to fix it</h4>
+          <p>Allow only the schemes the app needs, such as <code>https://*/*</code>, <code>tel:*</code> or <code>mailto:*</code>.</p>
+          <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-CORDOVA-004">
+          <h3><a class="rule-id" href="#JRS-CORDOVA-004">JRS-CORDOVA-004</a> Cordova app loads its pages from file:// URLs</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p><code>&lt;preference name=&#34;AndroidInsecureFileModeEnabled&#34; value=&#34;true&#34;&gt;</code>.</p>
+          <h4>Why it matters</h4>
+          <p>Pages served from <code>file://</code> run with file access, so a script injected into the app can read local files, as in Cordova apps before cordova-android 10.</p>
+          <h4>How to fix it</h4>
+          <p>Remove the preference: the app is then served from <code>https://localhost</code>, with the same-origin rules of a website.</p>
+          <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/config_ref/">https://cordova.apache.org/docs/en/latest/config_ref/</a> · <a href="https://cwe.mitre.org/data/definitions/552.html">CWE-552</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-CORDOVA-005">
+          <h3><a class="rule-id" href="#JRS-CORDOVA-005">JRS-CORDOVA-005</a> Cordova WebView can navigate to a cleartext site</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>An <code>&lt;allow-navigation&gt;</code> entry for an <code>http://</code> origin.</p>
+          <h4>Why it matters</h4>
+          <p>Pages from that origin travel unencrypted and get access to the Cordova plugins, so anyone on the network path can inject code with the app&#39;s native capabilities.</p>
+          <h4>How to fix it</h4>
+          <p>Use <code>https://</code> for every origin in <code>&lt;allow-navigation&gt;</code>.</p>
+          <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a> · <a href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a>
+</p>
+        </article>
+      </section>
+      <section class="rule-section" id="native">
+        <h2>Native libraries</h2>
+        <p>Exploit mitigations of the native libraries (<code>lib/*/*.so</code>), as <code>checksec</code> reports them. Each rule reports how many libraries lack the mitigation, once per app.</p>
+        <article class="rule" id="JRS-NATIVE-001">
+          <h3><a class="rule-id" href="#JRS-NATIVE-001">JRS-NATIVE-001</a> Native libraries with an executable stack</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Libraries whose <code>PT_GNU_STACK</code> program header marks the stack executable.</p>
+          <h4>Why it matters</h4>
+          <p>A memory corruption bug in the library becomes easier to exploit: code written to the stack can run.</p>
+          <h4>How to fix it</h4>
+          <p>Rebuild with a current NDK, which marks the stack non-executable, and check that no assembly file or linker flag (<code>-z execstack</code>) asks for an executable one.</p>
+          <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-NATIVE-002">
+          <h3><a class="rule-id" href="#JRS-NATIVE-002">JRS-NATIVE-002</a> Native libraries with writable and executable segments</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Libraries with a loadable segment that is both writable and executable (W^X violation).</p>
+          <h4>Why it matters</h4>
+          <p>An attacker who can write to memory can write code into that segment and run it, which the separation of writable and executable memory normally prevents. Android refuses to load such libraries for apps targeting API 26 or later.</p>
+          <h4>How to fix it</h4>
+          <p>Rebuild with a current NDK and remove linker scripts or flags that merge code and data segments.</p>
+          <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md">https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-NATIVE-003">
+          <h3><a class="rule-id" href="#JRS-NATIVE-003">JRS-NATIVE-003</a> Native libraries with text relocations</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Libraries with text relocations (<code>DT_TEXTREL</code>).</p>
+          <h4>Why it matters</h4>
+          <p>The code segment has to be made writable while the library loads. Android refuses to load such libraries for apps targeting API 23 or later.</p>
+          <h4>How to fix it</h4>
+          <p>Compile every object of the library as position-independent code (<code>-fPIC</code>), including assembly files.</p>
+          <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md">https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-NATIVE-004">
+          <h3><a class="rule-id" href="#JRS-NATIVE-004">JRS-NATIVE-004</a> Native libraries without RELRO</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Libraries with relocations and no <code>PT_GNU_RELRO</code> segment.</p>
+          <h4>Why it matters</h4>
+          <p>The tables of addresses the library uses to call functions stay writable after loading, so a memory corruption bug can redirect a call to the attacker&#39;s code.</p>
+          <h4>How to fix it</h4>
+          <p>Rebuild with a current NDK, which links with <code>-z relro -z now</code> by default, and remove <code>-z norelro</code>.</p>
+          <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-NATIVE-005">
+          <h3><a class="rule-id" href="#JRS-NATIVE-005">JRS-NATIVE-005</a> Native libraries without stack canaries</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>C and C++ libraries that use buffer functions (<code>strcpy</code>, <code>memcpy</code>, <code>sprintf</code>...) and do not import <code>__stack_chk_fail</code>. Go, Rust and Dart libraries, and <code>libc++_shared.so</code>, are not reported.</p>
+          <h4>Why it matters</h4>
+          <p>Stack buffer overflows are not detected before the function returns, which makes them easier to exploit.</p>
+          <h4>How to fix it</h4>
+          <p>Compile with <code>-fstack-protector-strong</code> (the NDK default) and check that no build script adds <code>-fno-stack-protector</code>.</p>
+          <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/121.html">CWE-121</a>
+</p>
+        </article>
+      </section>
+      <section class="rule-section" id="network">
+        <h2>Network</h2>
+        <p>Servers the app may reach, from the URLs in its code.</p>
+        <article class="rule" id="JRS-NETWORK-001">
+          <h3><a class="rule-id" href="#JRS-NETWORK-001">JRS-NETWORK-001</a> Cleartext HTTP URLs</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Hosts of <code>http://</code> URLs in the app&#39;s code (DEX, the manifest, and the JavaScript and HTML of hybrid apps) that its network security policy lets it reach without encryption. One finding per app, listing the hosts. XML namespaces, schemas, licenses, documentation and store links, local addresses and URLs in JavaScript comments are left out.</p>
+          <h4>Why it matters</h4>
+          <p>Whatever the app sends to or loads from these URLs can be read and modified on the network. Some URLs may be unused, for example in a library.</p>
+          <h4>How to fix it</h4>
+          <p>Use <code>https://</code> for these URLs, and block cleartext traffic in the network security configuration so that a forgotten <code>http://</code> URL fails instead of leaking data.</p>
+          <p class="refs"><a href="https://developer.android.com/privacy-and-security/risks/cleartext-communications">https://developer.android.com/privacy-and-security/risks/cleartext-communications</a> · <a href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a>
+</p>
+        </article>
+      </section>
+      <section class="rule-section" id="secrets">
+        <h2>Secrets</h2>
+        <p>Credentials and other sensitive values in the app&#39;s code, resources, assets and native libraries. Reports show at most half of a secret, with a SHA-256 fingerprint. Jarsight does not test whether a key is valid.</p>
+        <article class="rule" id="JRS-SECRET-AWS-ACCESS-KEY-ID">
+          <h3><a class="rule-id" href="#JRS-SECRET-AWS-ACCESS-KEY-ID">JRS-SECRET-AWS-ACCESS-KEY-ID</a> AWS access key ID</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>An AWS access key ID is embedded in the app; its secret access key is usually shipped next to it. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html">https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-GOOGLE-API-KEY">
+          <h3><a class="rule-id" href="#JRS-SECRET-GOOGLE-API-KEY">JRS-SECRET-GOOGLE-API-KEY</a> Google API key</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A Google API key is embedded in the app. Keys for client-side APIs (Maps, Firebase) are meant to ship in apps, but they must be restricted to this app&#39;s package and signing certificate and to the APIs it needs, or anyone can use the project&#39;s quota.</p>
+          <h4>How to fix it</h4>
+          <p>This value is meant to ship in apps, or is a test key, so it is not a leak by itself. Restrict it: API restrictions and app signatures for Google API keys, security rules for Firebase databases. Keep test keys out of release builds.</p>
+          <p class="refs"><a href="https://cloud.google.com/docs/authentication/api-keys#securing">https://cloud.google.com/docs/authentication/api-keys#securing</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-GOOGLE-OAUTH-CLIENT-SECRET">
+          <h3><a class="rule-id" href="#JRS-SECRET-GOOGLE-OAUTH-CLIENT-SECRET">JRS-SECRET-GOOGLE-OAUTH-CLIENT-SECRET</a> Google OAuth client secret</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A Google OAuth client secret is embedded in the app. Mobile apps must use a client without a secret (PKCE). A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://developers.google.com/identity/protocols/oauth2/native-app">https://developers.google.com/identity/protocols/oauth2/native-app</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-STRIPE-LIVE-SECRET-KEY">
+          <h3><a class="rule-id" href="#JRS-SECRET-STRIPE-LIVE-SECRET-KEY">JRS-SECRET-STRIPE-LIVE-SECRET-KEY</a> Stripe live secret key</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A Stripe live secret key gives full access to the Stripe account: charges, refunds and customer data. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://docs.stripe.com/keys#safe-keys">https://docs.stripe.com/keys#safe-keys</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-STRIPE-LIVE-RESTRICTED-KEY">
+          <h3><a class="rule-id" href="#JRS-SECRET-STRIPE-LIVE-RESTRICTED-KEY">JRS-SECRET-STRIPE-LIVE-RESTRICTED-KEY</a> Stripe live restricted key</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A Stripe live restricted key grants the permissions it was created with on the Stripe account. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://docs.stripe.com/keys#limit-access">https://docs.stripe.com/keys#limit-access</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-GITHUB-TOKEN">
+          <h3><a class="rule-id" href="#JRS-SECRET-GITHUB-TOKEN">JRS-SECRET-GITHUB-TOKEN</a> GitHub token</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A GitHub token gives access to repositories and settings of its owner. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats">https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-GITHUB-FINE-GRAINED-TOKEN">
+          <h3><a class="rule-id" href="#JRS-SECRET-GITHUB-FINE-GRAINED-TOKEN">JRS-SECRET-GITHUB-FINE-GRAINED-TOKEN</a> GitHub fine-grained personal access token</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A GitHub fine-grained personal access token gives access to the repositories it was granted. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens">https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-SLACK-TOKEN">
+          <h3><a class="rule-id" href="#JRS-SECRET-SLACK-TOKEN">JRS-SECRET-SLACK-TOKEN</a> Slack token</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A Slack token can read and post messages in the workspace it belongs to. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://api.slack.com/authentication/token-types">https://api.slack.com/authentication/token-types</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-SLACK-WEBHOOK">
+          <h3><a class="rule-id" href="#JRS-SECRET-SLACK-WEBHOOK">JRS-SECRET-SLACK-WEBHOOK</a> Slack incoming webhook</h3>
+          <ul class="levels">
+  <li><span class="sev medium">MEDIUM</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>Anyone with a Slack incoming webhook URL can post messages to its channel, e.g. for phishing. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://api.slack.com/messaging/webhooks">https://api.slack.com/messaging/webhooks</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-SENDGRID-API-KEY">
+          <h3><a class="rule-id" href="#JRS-SECRET-SENDGRID-API-KEY">JRS-SECRET-SENDGRID-API-KEY</a> SendGrid API key</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A SendGrid API key can send email as the account&#39;s verified senders, a common phishing vector. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys">https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-OPENAI-API-KEY">
+          <h3><a class="rule-id" href="#JRS-SECRET-OPENAI-API-KEY">JRS-SECRET-OPENAI-API-KEY</a> OpenAI API key</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>An OpenAI API key lets anyone use the account, at the owner&#39;s expense. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety">https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-ANTHROPIC-API-KEY">
+          <h3><a class="rule-id" href="#JRS-SECRET-ANTHROPIC-API-KEY">JRS-SECRET-ANTHROPIC-API-KEY</a> Anthropic API key</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>An Anthropic API key lets anyone use the account, at the owner&#39;s expense. A credential embedded in the app can be extracted by anyone who downloads it. Revoke it, rotate it and move the operation that needs it to a backend.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://docs.anthropic.com/en/api/overview#authentication">https://docs.anthropic.com/en/api/overview#authentication</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-PRIVATE-KEY">
+          <h3><a class="rule-id" href="#JRS-SECRET-PRIVATE-KEY">JRS-SECRET-PRIVATE-KEY</a> Private key</h3>
+          <ul class="levels">
+  <li><span class="sev critical">CRITICAL</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A PEM private key is embedded in the app. Anyone can extract it and impersonate its owner (TLS client, signing, SSH). Remove it and revoke any certificate issued for it.</p>
+          <h4>How to fix it</h4>
+          <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+          <p class="refs"><a href="https://www.rfc-editor.org/rfc/rfc7468">https://www.rfc-editor.org/rfc/rfc7468</a> · <a href="https://cwe.mitre.org/data/definitions/321.html">CWE-321</a>
+</p>
+        </article>
+        <article class="rule" id="JRS-SECRET-FIREBASE-DATABASE-URL">
+          <h3><a class="rule-id" href="#JRS-SECRET-FIREBASE-DATABASE-URL">JRS-SECRET-FIREBASE-DATABASE-URL</a> Firebase Realtime Database URL</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>The app uses a Firebase Realtime Database. The URL is public by design, but if the database security rules allow unauthenticated access its data can be read or modified by anyone. Review the rules (e.g. a request to &lt;url&gt;/.json must be denied).</p>
+          <h4>How to fix it</h4>
+          <p>This value is meant to ship in apps, or is a test key, so it is not a leak by itself. Restrict it: API restrictions and app signatures for Google API keys, security rules for Firebase databases. Keep test keys out of release builds.</p>
+          <p class="refs"><a href="https://firebase.google.com/docs/database/security/core-syntax">https://firebase.google.com/docs/database/security/core-syntax</a>
+</p>
+        </article>
+      </section>
+      <section class="rule-section" id="secrets-gitleaks">
+        <h2>Secrets from gitleaks</h2>
+        <p>Token formats imported from gitleaks (MIT License): only those whose secret starts with a fixed prefix, which are reliable in compiled code.</p>
+        <table class="compact">
+          <thead><tr><th>Rule</th><th>Detects</th><th>Severity</th></tr></thead>
+          <tbody>
+            <tr id="JRS-SECRET-GL-1PASSWORD-SECRET-KEY"><td><a href="#JRS-SECRET-GL-1PASSWORD-SECRET-KEY"><code>JRS-SECRET-GL-1PASSWORD-SECRET-KEY</code></a></td><td>1Password secret key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-1PASSWORD-SERVICE-ACCOUNT-TOKEN"><td><a href="#JRS-SECRET-GL-1PASSWORD-SERVICE-ACCOUNT-TOKEN"><code>JRS-SECRET-GL-1PASSWORD-SERVICE-ACCOUNT-TOKEN</code></a></td><td>1Password service account token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-ADOBE-CLIENT-SECRET"><td><a href="#JRS-SECRET-GL-ADOBE-CLIENT-SECRET"><code>JRS-SECRET-GL-ADOBE-CLIENT-SECRET</code></a></td><td>Adobe Client Secret</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-AGE-SECRET-KEY"><td><a href="#JRS-SECRET-GL-AGE-SECRET-KEY"><code>JRS-SECRET-GL-AGE-SECRET-KEY</code></a></td><td>Age encryption tool secret key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-AIRTABLE-PERSONNAL-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-AIRTABLE-PERSONNAL-ACCESS-TOKEN"><code>JRS-SECRET-GL-AIRTABLE-PERSONNAL-ACCESS-TOKEN</code></a></td><td>Airtable Personal AccessToken</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-ALIBABA-ACCESS-KEY-ID"><td><a href="#JRS-SECRET-GL-ALIBABA-ACCESS-KEY-ID"><code>JRS-SECRET-GL-ALIBABA-ACCESS-KEY-ID</code></a></td><td>Alibaba Cloud AccessKey ID</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-ARTIFACTORY-API-KEY"><td><a href="#JRS-SECRET-GL-ARTIFACTORY-API-KEY"><code>JRS-SECRET-GL-ARTIFACTORY-API-KEY</code></a></td><td>Artifactory api key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-ARTIFACTORY-REFERENCE-TOKEN"><td><a href="#JRS-SECRET-GL-ARTIFACTORY-REFERENCE-TOKEN"><code>JRS-SECRET-GL-ARTIFACTORY-REFERENCE-TOKEN</code></a></td><td>Artifactory reference token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-AUTHRESS-SERVICE-CLIENT-ACCESS-KEY"><td><a href="#JRS-SECRET-GL-AUTHRESS-SERVICE-CLIENT-ACCESS-KEY"><code>JRS-SECRET-GL-AUTHRESS-SERVICE-CLIENT-ACCESS-KEY</code></a></td><td>Authress Service Client Access Key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-AWS-AMAZON-BEDROCK-API-KEY-LONG-LIVED"><td><a href="#JRS-SECRET-GL-AWS-AMAZON-BEDROCK-API-KEY-LONG-LIVED"><code>JRS-SECRET-GL-AWS-AMAZON-BEDROCK-API-KEY-LONG-LIVED</code></a></td><td>Amazon Bedrock API key (long-lived)</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-AWS-AMAZON-BEDROCK-API-KEY-SHORT-LIVED"><td><a href="#JRS-SECRET-GL-AWS-AMAZON-BEDROCK-API-KEY-SHORT-LIVED"><code>JRS-SECRET-GL-AWS-AMAZON-BEDROCK-API-KEY-SHORT-LIVED</code></a></td><td>Amazon Bedrock API key (short-lived)</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-CLICKHOUSE-CLOUD-API-SECRET-KEY"><td><a href="#JRS-SECRET-GL-CLICKHOUSE-CLOUD-API-SECRET-KEY"><code>JRS-SECRET-GL-CLICKHOUSE-CLOUD-API-SECRET-KEY</code></a></td><td>ClickHouse Cloud API secret key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-CLOJARS-API-TOKEN"><td><a href="#JRS-SECRET-GL-CLOJARS-API-TOKEN"><code>JRS-SECRET-GL-CLOJARS-API-TOKEN</code></a></td><td>Clojars API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-CLOUDFLARE-ORIGIN-CA-KEY"><td><a href="#JRS-SECRET-GL-CLOUDFLARE-ORIGIN-CA-KEY"><code>JRS-SECRET-GL-CLOUDFLARE-ORIGIN-CA-KEY</code></a></td><td>Cloudflare Origin CA Key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-DATABRICKS-API-TOKEN"><td><a href="#JRS-SECRET-GL-DATABRICKS-API-TOKEN"><code>JRS-SECRET-GL-DATABRICKS-API-TOKEN</code></a></td><td>Databricks API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-DIGITALOCEAN-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-DIGITALOCEAN-ACCESS-TOKEN"><code>JRS-SECRET-GL-DIGITALOCEAN-ACCESS-TOKEN</code></a></td><td>DigitalOcean OAuth Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-DIGITALOCEAN-PAT"><td><a href="#JRS-SECRET-GL-DIGITALOCEAN-PAT"><code>JRS-SECRET-GL-DIGITALOCEAN-PAT</code></a></td><td>DigitalOcean Personal Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-DIGITALOCEAN-REFRESH-TOKEN"><td><a href="#JRS-SECRET-GL-DIGITALOCEAN-REFRESH-TOKEN"><code>JRS-SECRET-GL-DIGITALOCEAN-REFRESH-TOKEN</code></a></td><td>DigitalOcean OAuth Refresh Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-DOPPLER-API-TOKEN"><td><a href="#JRS-SECRET-GL-DOPPLER-API-TOKEN"><code>JRS-SECRET-GL-DOPPLER-API-TOKEN</code></a></td><td>Doppler API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-DUFFEL-API-TOKEN"><td><a href="#JRS-SECRET-GL-DUFFEL-API-TOKEN"><code>JRS-SECRET-GL-DUFFEL-API-TOKEN</code></a></td><td>Duffel API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-DYNATRACE-API-TOKEN"><td><a href="#JRS-SECRET-GL-DYNATRACE-API-TOKEN"><code>JRS-SECRET-GL-DYNATRACE-API-TOKEN</code></a></td><td>Dynatrace API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-EASYPOST-API-TOKEN"><td><a href="#JRS-SECRET-GL-EASYPOST-API-TOKEN"><code>JRS-SECRET-GL-EASYPOST-API-TOKEN</code></a></td><td>EasyPost API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-EASYPOST-TEST-API-TOKEN"><td><a href="#JRS-SECRET-GL-EASYPOST-TEST-API-TOKEN"><code>JRS-SECRET-GL-EASYPOST-TEST-API-TOKEN</code></a></td><td>EasyPost test API token</td><td><span class="sev low">LOW</span></td></tr>
+            <tr id="JRS-SECRET-GL-FACEBOOK-PAGE-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-FACEBOOK-PAGE-ACCESS-TOKEN"><code>JRS-SECRET-GL-FACEBOOK-PAGE-ACCESS-TOKEN</code></a></td><td>Facebook Page Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-FLUTTERWAVE-ENCRYPTION-KEY"><td><a href="#JRS-SECRET-GL-FLUTTERWAVE-ENCRYPTION-KEY"><code>JRS-SECRET-GL-FLUTTERWAVE-ENCRYPTION-KEY</code></a></td><td>Flutterwave Encryption Key</td><td><span class="sev low">LOW</span></td></tr>
+            <tr id="JRS-SECRET-GL-FLUTTERWAVE-PUBLIC-KEY"><td><a href="#JRS-SECRET-GL-FLUTTERWAVE-PUBLIC-KEY"><code>JRS-SECRET-GL-FLUTTERWAVE-PUBLIC-KEY</code></a></td><td>Flutterwave public key</td><td><span class="sev low">LOW</span></td></tr>
+            <tr id="JRS-SECRET-GL-FLUTTERWAVE-SECRET-KEY"><td><a href="#JRS-SECRET-GL-FLUTTERWAVE-SECRET-KEY"><code>JRS-SECRET-GL-FLUTTERWAVE-SECRET-KEY</code></a></td><td>Flutterwave Secret Key</td><td><span class="sev low">LOW</span></td></tr>
+            <tr id="JRS-SECRET-GL-FLYIO-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-FLYIO-ACCESS-TOKEN"><code>JRS-SECRET-GL-FLYIO-ACCESS-TOKEN</code></a></td><td>Fly.io API key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-FRAMEIO-API-TOKEN"><td><a href="#JRS-SECRET-GL-FRAMEIO-API-TOKEN"><code>JRS-SECRET-GL-FRAMEIO-API-TOKEN</code></a></td><td>Frame.io API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-FREEMIUS-SECRET-KEY"><td><a href="#JRS-SECRET-GL-FREEMIUS-SECRET-KEY"><code>JRS-SECRET-GL-FREEMIUS-SECRET-KEY</code></a></td><td>Freemius secret key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-CICD-JOB-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-CICD-JOB-TOKEN"><code>JRS-SECRET-GL-GITLAB-CICD-JOB-TOKEN</code></a></td><td>GitLab CI/CD Job Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-DEPLOY-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-DEPLOY-TOKEN"><code>JRS-SECRET-GL-GITLAB-DEPLOY-TOKEN</code></a></td><td>GitLab Deploy Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-FEATURE-FLAG-CLIENT-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-FEATURE-FLAG-CLIENT-TOKEN"><code>JRS-SECRET-GL-GITLAB-FEATURE-FLAG-CLIENT-TOKEN</code></a></td><td>GitLab feature flag client token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-FEED-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-FEED-TOKEN"><code>JRS-SECRET-GL-GITLAB-FEED-TOKEN</code></a></td><td>GitLab feed token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-INCOMING-MAIL-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-INCOMING-MAIL-TOKEN"><code>JRS-SECRET-GL-GITLAB-INCOMING-MAIL-TOKEN</code></a></td><td>GitLab incoming mail token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-KUBERNETES-AGENT-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-KUBERNETES-AGENT-TOKEN"><code>JRS-SECRET-GL-GITLAB-KUBERNETES-AGENT-TOKEN</code></a></td><td>GitLab Kubernetes Agent token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-OAUTH-APP-SECRET"><td><a href="#JRS-SECRET-GL-GITLAB-OAUTH-APP-SECRET"><code>JRS-SECRET-GL-GITLAB-OAUTH-APP-SECRET</code></a></td><td>GitLab OIDC Application Secret</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-PAT"><td><a href="#JRS-SECRET-GL-GITLAB-PAT"><code>JRS-SECRET-GL-GITLAB-PAT</code></a></td><td>GitLab Personal Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-PAT-ROUTABLE"><td><a href="#JRS-SECRET-GL-GITLAB-PAT-ROUTABLE"><code>JRS-SECRET-GL-GITLAB-PAT-ROUTABLE</code></a></td><td>GitLab Personal Access Token (routable)</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-PTT"><td><a href="#JRS-SECRET-GL-GITLAB-PTT"><code>JRS-SECRET-GL-GITLAB-PTT</code></a></td><td>GitLab Pipeline Trigger Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-RRT"><td><a href="#JRS-SECRET-GL-GITLAB-RRT"><code>JRS-SECRET-GL-GITLAB-RRT</code></a></td><td>GitLab Runner Registration Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-RUNNER-AUTHENTICATION-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-RUNNER-AUTHENTICATION-TOKEN"><code>JRS-SECRET-GL-GITLAB-RUNNER-AUTHENTICATION-TOKEN</code></a></td><td>GitLab Runner Authentication Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-RUNNER-AUTHENTICATION-TOKEN-ROUTABLE"><td><a href="#JRS-SECRET-GL-GITLAB-RUNNER-AUTHENTICATION-TOKEN-ROUTABLE"><code>JRS-SECRET-GL-GITLAB-RUNNER-AUTHENTICATION-TOKEN-ROUTABLE</code></a></td><td>GitLab Runner Authentication Token (Routable)</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-SCIM-TOKEN"><td><a href="#JRS-SECRET-GL-GITLAB-SCIM-TOKEN"><code>JRS-SECRET-GL-GITLAB-SCIM-TOKEN</code></a></td><td>GitLab SCIM Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GITLAB-SESSION-COOKIE"><td><a href="#JRS-SECRET-GL-GITLAB-SESSION-COOKIE"><code>JRS-SECRET-GL-GITLAB-SESSION-COOKIE</code></a></td><td>GitLab Session Cookie</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GRAFANA-API-KEY"><td><a href="#JRS-SECRET-GL-GRAFANA-API-KEY"><code>JRS-SECRET-GL-GRAFANA-API-KEY</code></a></td><td>Grafana API key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GRAFANA-CLOUD-API-TOKEN"><td><a href="#JRS-SECRET-GL-GRAFANA-CLOUD-API-TOKEN"><code>JRS-SECRET-GL-GRAFANA-CLOUD-API-TOKEN</code></a></td><td>Grafana cloud API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-GRAFANA-SERVICE-ACCOUNT-TOKEN"><td><a href="#JRS-SECRET-GL-GRAFANA-SERVICE-ACCOUNT-TOKEN"><code>JRS-SECRET-GL-GRAFANA-SERVICE-ACCOUNT-TOKEN</code></a></td><td>Grafana service account token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-HARNESS-API-KEY"><td><a href="#JRS-SECRET-GL-HARNESS-API-KEY"><code>JRS-SECRET-GL-HARNESS-API-KEY</code></a></td><td>Harness Access Token (PAT or SAT)</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-HEROKU-API-KEY-V2"><td><a href="#JRS-SECRET-GL-HEROKU-API-KEY-V2"><code>JRS-SECRET-GL-HEROKU-API-KEY-V2</code></a></td><td>Heroku API Key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-HUGGINGFACE-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-HUGGINGFACE-ACCESS-TOKEN"><code>JRS-SECRET-GL-HUGGINGFACE-ACCESS-TOKEN</code></a></td><td>Hugging Face Access token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-HUGGINGFACE-ORGANIZATION-API-TOKEN"><td><a href="#JRS-SECRET-GL-HUGGINGFACE-ORGANIZATION-API-TOKEN"><code>JRS-SECRET-GL-HUGGINGFACE-ORGANIZATION-API-TOKEN</code></a></td><td>Hugging Face Organization API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-INFRACOST-API-TOKEN"><td><a href="#JRS-SECRET-GL-INFRACOST-API-TOKEN"><code>JRS-SECRET-GL-INFRACOST-API-TOKEN</code></a></td><td>Infracost API Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-INTRA42-CLIENT-SECRET"><td><a href="#JRS-SECRET-GL-INTRA42-CLIENT-SECRET"><code>JRS-SECRET-GL-INTRA42-CLIENT-SECRET</code></a></td><td>Intra42 client secret</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-LINEAR-API-KEY"><td><a href="#JRS-SECRET-GL-LINEAR-API-KEY"><code>JRS-SECRET-GL-LINEAR-API-KEY</code></a></td><td>Linear API Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-NOTION-API-TOKEN"><td><a href="#JRS-SECRET-GL-NOTION-API-TOKEN"><code>JRS-SECRET-GL-NOTION-API-TOKEN</code></a></td><td>Notion API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-NPM-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-NPM-ACCESS-TOKEN"><code>JRS-SECRET-GL-NPM-ACCESS-TOKEN</code></a></td><td>Npm access token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-OCTOPUS-DEPLOY-API-KEY"><td><a href="#JRS-SECRET-GL-OCTOPUS-DEPLOY-API-KEY"><code>JRS-SECRET-GL-OCTOPUS-DEPLOY-API-KEY</code></a></td><td>Octopus Deploy API key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-OPENSHIFT-USER-TOKEN"><td><a href="#JRS-SECRET-GL-OPENSHIFT-USER-TOKEN"><code>JRS-SECRET-GL-OPENSHIFT-USER-TOKEN</code></a></td><td>OpenShift user token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-PERPLEXITY-API-KEY"><td><a href="#JRS-SECRET-GL-PERPLEXITY-API-KEY"><code>JRS-SECRET-GL-PERPLEXITY-API-KEY</code></a></td><td>Perplexity API key</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-PLANETSCALE-API-TOKEN"><td><a href="#JRS-SECRET-GL-PLANETSCALE-API-TOKEN"><code>JRS-SECRET-GL-PLANETSCALE-API-TOKEN</code></a></td><td>PlanetScale API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-PLANETSCALE-OAUTH-TOKEN"><td><a href="#JRS-SECRET-GL-PLANETSCALE-OAUTH-TOKEN"><code>JRS-SECRET-GL-PLANETSCALE-OAUTH-TOKEN</code></a></td><td>PlanetScale OAuth token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-PLANETSCALE-PASSWORD"><td><a href="#JRS-SECRET-GL-PLANETSCALE-PASSWORD"><code>JRS-SECRET-GL-PLANETSCALE-PASSWORD</code></a></td><td>PlanetScale password</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-POSTMAN-API-TOKEN"><td><a href="#JRS-SECRET-GL-POSTMAN-API-TOKEN"><code>JRS-SECRET-GL-POSTMAN-API-TOKEN</code></a></td><td>Postman API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-PREFECT-API-TOKEN"><td><a href="#JRS-SECRET-GL-PREFECT-API-TOKEN"><code>JRS-SECRET-GL-PREFECT-API-TOKEN</code></a></td><td>Prefect API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-PULUMI-API-TOKEN"><td><a href="#JRS-SECRET-GL-PULUMI-API-TOKEN"><code>JRS-SECRET-GL-PULUMI-API-TOKEN</code></a></td><td>Pulumi API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-PYPI-UPLOAD-TOKEN"><td><a href="#JRS-SECRET-GL-PYPI-UPLOAD-TOKEN"><code>JRS-SECRET-GL-PYPI-UPLOAD-TOKEN</code></a></td><td>PyPI upload token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-README-API-TOKEN"><td><a href="#JRS-SECRET-GL-README-API-TOKEN"><code>JRS-SECRET-GL-README-API-TOKEN</code></a></td><td>Readme API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-RUBYGEMS-API-TOKEN"><td><a href="#JRS-SECRET-GL-RUBYGEMS-API-TOKEN"><code>JRS-SECRET-GL-RUBYGEMS-API-TOKEN</code></a></td><td>Rubygem API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SCALINGO-API-TOKEN"><td><a href="#JRS-SECRET-GL-SCALINGO-API-TOKEN"><code>JRS-SECRET-GL-SCALINGO-API-TOKEN</code></a></td><td>Scalingo API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SENDINBLUE-API-TOKEN"><td><a href="#JRS-SECRET-GL-SENDINBLUE-API-TOKEN"><code>JRS-SECRET-GL-SENDINBLUE-API-TOKEN</code></a></td><td>Sendinblue API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SENTRY-ORG-TOKEN"><td><a href="#JRS-SECRET-GL-SENTRY-ORG-TOKEN"><code>JRS-SECRET-GL-SENTRY-ORG-TOKEN</code></a></td><td>Sentry.io Organization Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SENTRY-USER-TOKEN"><td><a href="#JRS-SECRET-GL-SENTRY-USER-TOKEN"><code>JRS-SECRET-GL-SENTRY-USER-TOKEN</code></a></td><td>Sentry.io User Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SETTLEMINT-APPLICATION-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SETTLEMINT-APPLICATION-ACCESS-TOKEN"><code>JRS-SECRET-GL-SETTLEMINT-APPLICATION-ACCESS-TOKEN</code></a></td><td>Settlemint Application Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SETTLEMINT-PERSONAL-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SETTLEMINT-PERSONAL-ACCESS-TOKEN"><code>JRS-SECRET-GL-SETTLEMINT-PERSONAL-ACCESS-TOKEN</code></a></td><td>Settlemint Personal Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SETTLEMINT-SERVICE-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SETTLEMINT-SERVICE-ACCESS-TOKEN"><code>JRS-SECRET-GL-SETTLEMINT-SERVICE-ACCESS-TOKEN</code></a></td><td>Settlemint Service Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SHIPPO-API-TOKEN"><td><a href="#JRS-SECRET-GL-SHIPPO-API-TOKEN"><code>JRS-SECRET-GL-SHIPPO-API-TOKEN</code></a></td><td>Shippo API token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SHOPIFY-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SHOPIFY-ACCESS-TOKEN"><code>JRS-SECRET-GL-SHOPIFY-ACCESS-TOKEN</code></a></td><td>Shopify access token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SHOPIFY-CUSTOM-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SHOPIFY-CUSTOM-ACCESS-TOKEN"><code>JRS-SECRET-GL-SHOPIFY-CUSTOM-ACCESS-TOKEN</code></a></td><td>Shopify custom access token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SHOPIFY-PRIVATE-APP-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SHOPIFY-PRIVATE-APP-ACCESS-TOKEN"><code>JRS-SECRET-GL-SHOPIFY-PRIVATE-APP-ACCESS-TOKEN</code></a></td><td>Shopify private app access token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SHOPIFY-SHARED-SECRET"><td><a href="#JRS-SECRET-GL-SHOPIFY-SHARED-SECRET"><code>JRS-SECRET-GL-SHOPIFY-SHARED-SECRET</code></a></td><td>Shopify shared secret</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SLACK-APP-TOKEN"><td><a href="#JRS-SECRET-GL-SLACK-APP-TOKEN"><code>JRS-SECRET-GL-SLACK-APP-TOKEN</code></a></td><td>Slack App-level token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SLACK-CONFIG-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SLACK-CONFIG-ACCESS-TOKEN"><code>JRS-SECRET-GL-SLACK-CONFIG-ACCESS-TOKEN</code></a></td><td>Slack Configuration access token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SLACK-CONFIG-REFRESH-TOKEN"><td><a href="#JRS-SECRET-GL-SLACK-CONFIG-REFRESH-TOKEN"><code>JRS-SECRET-GL-SLACK-CONFIG-REFRESH-TOKEN</code></a></td><td>Slack Configuration refresh token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SLACK-LEGACY-TOKEN"><td><a href="#JRS-SECRET-GL-SLACK-LEGACY-TOKEN"><code>JRS-SECRET-GL-SLACK-LEGACY-TOKEN</code></a></td><td>Slack Legacy token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SLACK-LEGACY-WORKSPACE-TOKEN"><td><a href="#JRS-SECRET-GL-SLACK-LEGACY-WORKSPACE-TOKEN"><code>JRS-SECRET-GL-SLACK-LEGACY-WORKSPACE-TOKEN</code></a></td><td>Slack Legacy Workspace token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-SQUARE-ACCESS-TOKEN"><td><a href="#JRS-SECRET-GL-SQUARE-ACCESS-TOKEN"><code>JRS-SECRET-GL-SQUARE-ACCESS-TOKEN</code></a></td><td>Square Access Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+            <tr id="JRS-SECRET-GL-VAULT-BATCH-TOKEN"><td><a href="#JRS-SECRET-GL-VAULT-BATCH-TOKEN"><code>JRS-SECRET-GL-VAULT-BATCH-TOKEN</code></a></td><td>Vault Batch Token</td><td><span class="sev critical">CRITICAL</span></td></tr>
+          </tbody>
+        </table>
+        <h3>How to fix it</h3>
+        <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
+        <p>The keys listed as LOW are public or test keys: keep test keys out of release builds, and restrict
+          public ones.</p>
+      </section>
+      <section class="rule-section" id="trackers">
+        <h2>Trackers</h2>
+        <p>Tracking and analytics SDKs, recognized by the code signatures of the Exodus Privacy tracker database (Open Database License), with the data each one sends according to tweasel (CC0).</p>
+        <article class="rule" id="JRS-TRACKER">
+          <h3><a class="rule-id" href="#JRS-TRACKER">JRS-TRACKER-&lt;number&gt;</a> Tracker</h3>
+          <ul class="levels">
+  <li><span class="sev low">LOW</span></li>
+</ul>
+          <h4>What it detects</h4>
+          <p>A tracking SDK in the app&#39;s code. The finding ID is <code>JRS-TRACKER-</code> followed by the tracker&#39;s number in the Exodus Privacy database, whose page the finding links to.</p>
+          <h4>Why it matters</h4>
+          <p>Trackers send data about the user and the device to third parties. That is a privacy issue rather than a vulnerability, and it must match the app&#39;s privacy policy and its Data safety section on Google Play.</p>
+          <h4>How to fix it</h4>
+          <p>Check that every tracker is needed and declared, configure what it collects, and get consent where the law requires it. Use <code>--ignore-rule JRS-TRACKER-&lt;number&gt;</code> for trackers you have reviewed.</p>
+          <p class="refs"><a href="https://reports.exodus-privacy.eu.org/en/trackers/">https://reports.exodus-privacy.eu.org/en/trackers/</a>
+</p>
+        </article>
+      </section>
+    </main>
+  </div>
+  <footer class="wrap">
+    <p><a href="https://github.com/jarsight/jarsight">GitHub</a> · <a href="https://github.com/jarsight/jarsight/issues/new/choose">Report a problem with these docs</a> · Apache License 2.0</p>
+    <p class="small">Tracker signatures from the <a href="https://reports.exodus-privacy.eu.org">Exodus Privacy</a>
+      tracker database (Open Database License), enriched with <a href="https://www.tweasel.org">tweasel</a> data (CC0).
+      Secret patterns from <a href="https://github.com/gitleaks/gitleaks">gitleaks</a> (MIT License).
+      JavaScript library data from <a href="https://github.com/RetireJS/retire.js">Retire.js</a> (Apache License 2.0).
+      Vulnerability data from <a href="https://osv.dev">OSV.dev</a>. This website has no cookies, analytics or JavaScript.</p>
+  </footer>
+</body>
+</html>
