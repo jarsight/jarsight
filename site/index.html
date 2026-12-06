@@ -22,7 +22,7 @@
     "description": "Open source scanner for Android apps (APK): library inventory as a CycloneDX SBOM, known vulnerabilities from OSV.dev, manifest checks, hard-coded secrets and tracking SDKs, with SARIF output for CI pipelines.",
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Linux, macOS, Windows",
-    "softwareVersion": "0.1.0-alpha.1",
+    "softwareVersion": "0.1.0-alpha.2",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "codeRepository": "https://github.com/jarsight/jarsight",
     "downloadUrl": "https://github.com/jarsight/jarsight/releases",
@@ -42,7 +42,7 @@
       <a href="#usage">Usage</a>
       <a href="#fit">Where it fits</a>
       <a href="https://github.com/jarsight/jarsight">GitHub</a>
-      <a class="version" href="https://github.com/jarsight/jarsight/releases" title="Latest release">v0.1.0-alpha.1</a>
+      <a class="version" href="https://github.com/jarsight/jarsight/releases" title="Latest release">v0.1.0-alpha.2</a>
     </nav>
   </header>
 
@@ -178,7 +178,7 @@
         <div class="row r2">
           <div class="path"><span class="tree">├─</span> classes*.dex</div>
           <div class="what"><h3>Code</h3>
-            <p>Library versions from string tables, tracking SDKs from their class names, and API keys compiled into the app.</p></div>
+            <p>Library versions from string tables, libraries and tracking SDKs from their class names, and API keys compiled into the app.</p></div>
           <div class="tags"><span class="t">okhttp 3.12.0</span><span class="t low">AppsFlyer</span><span class="t high">AWS key</span></div>
         </div>
 
@@ -207,7 +207,7 @@
         <div class="row r6">
           <div class="path"><span class="tree">└─</span> META-INF/ · *.properties</div>
           <div class="what"><h3>Build metadata</h3>
-            <p>Versions of AndroidX, Kotlin, Google Play services and Firebase recorded at build time.</p></div>
+            <p>Versions of AndroidX, Kotlin, Google Play services and Firebase recorded at build time, and the signing certificates: debug keys, v1-only signatures, weak keys.</p></div>
           <div class="tags"><span class="t">androidx.core 1.13.1</span></div>
         </div>
 

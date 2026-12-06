@@ -7,19 +7,14 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-06
+
+Second alpha: whole apps from devices and stores (base APK and splits),
+signature checks, a much larger SBOM, and a GitHub Action. Rule IDs and the
+JSON format may still change.
+
 ### Added
 
-- GitHub Action: [`jarsight/action@v1`](https://github.com/jarsight/action)
-  scans an APK in a workflow, uploads the SARIF report to code scanning and
-  can fail the build on a severity threshold.
-- Cordova `config.xml` checks: navigation to any site (`JRS-CORDOVA-001`),
-  any network origin (`JRS-CORDOVA-002`), any intent URL (`JRS-CORDOVA-003`),
-  `file://` mode (`JRS-CORDOVA-004`) and cleartext navigation
-  (`JRS-CORDOVA-005`).
-- Libraries without a version string are recognized by the packages of
-  their classes (about 50 libraries, such as Glide, Gson, jsoup, Guava,
-  RxJava and Retrofit; `data/library-packages.json`) and listed without a
-  version. On 47 F-Droid apps this adds 236 components.
 - Scan a base APK together with its split APKs
   (`jarsight scan base.apk split_config.arm64_v8a.apk ...`), or a bundle file
   holding them (`.apks` from bundletool, `.xapk`, `.apkm`). Results are
@@ -30,12 +25,29 @@ versions may contain breaking changes).
   (`JRS-SIGN-002`, Janus), weak keys (`JRS-SIGN-003`), weak v1 digests
   (`JRS-SIGN-004`) and expired certificates (`JRS-SIGN-005`). Unsigned APKs
   get a warning.
+- Libraries without a version string are recognized by the packages of
+  their classes (50 libraries, such as Glide, Gson, jsoup, Guava, RxJava and
+  Retrofit; `data/library-packages.json`) and listed without a version. On
+  47 F-Droid apps this adds 236 components.
 - Reports list the cross-platform frameworks and engines found in the app
   (Flutter, React Native, Capacitor, Cordova, .NET, Unity, NativeScript, Qt,
-  Godot), whether the app is built with them or an embedded SDK brings them: `target.frameworks` in JSON
-  and SARIF, a `jarsight:android:framework` property in CycloneDX.
+  Godot), whether the app is built with them or an embedded SDK brings them:
+  `target.frameworks` in JSON and SARIF, a `jarsight:android:framework`
+  property in CycloneDX.
+- Cordova `config.xml` checks: navigation to any site (`JRS-CORDOVA-001`),
+  any network origin (`JRS-CORDOVA-002`), any intent URL (`JRS-CORDOVA-003`),
+  `file://` mode (`JRS-CORDOVA-004`) and cleartext navigation
+  (`JRS-CORDOVA-005`).
+- GitHub Action: [`jarsight/action@v1`](https://github.com/jarsight/action)
+  scans an APK in a workflow, uploads the SARIF report to code scanning and
+  can fail the build on a severity threshold.
 - `go run ./tools/demo-apk` writes a small synthetic app with known problems,
   for demos and integration tests.
+
+### Changed
+
+- `jarsight scan` accepts several files (a base APK and its splits).
+- New finding categories: `configuration` (Cordova) and `signing`.
 
 ## [0.1.0-alpha.1] - 2026-12-06
 
@@ -71,5 +83,6 @@ checksums and build provenance attestations
 - Sanitization of all text taken from scanned apps before it reaches the
   terminal.
 
-[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.1...HEAD
+[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.2...HEAD
+[0.1.0-alpha.2]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/jarsight/jarsight/releases/tag/v0.1.0-alpha.1
