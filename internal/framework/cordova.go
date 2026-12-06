@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/jarsight/jarsight/internal/android"
-	"github.com/jarsight/jarsight/internal/android/arsc"
 	"github.com/jarsight/jarsight/internal/android/axml"
+	"github.com/jarsight/jarsight/internal/android/resfile"
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
 )
@@ -62,7 +62,7 @@ func (r *Result) warn(path, format string, args ...any) {
 func configPath(pkg *apk.Package) string {
 	raw, err := pkg.ReadFile(resourcesPath)
 	if err == nil {
-		if table, err := arsc.Parse(raw); err == nil {
+		if table, err := resfile.Table(pkg, raw); err == nil {
 			found := ""
 			table.ForEachString(func(_ uint32, name, s string) {
 				if name == configResource && strings.HasSuffix(s, ".xml") && (found == "" || s < found) {
@@ -95,7 +95,7 @@ func checkCordova(pkg *apk.Package, res *Result) {
 		}
 		return
 	}
-	doc, err := axml.Parse(data)
+	doc, err := resfile.XML(pkg, data)
 	if err != nil {
 		res.warn(path, "cannot parse Cordova configuration: %v", err)
 		return

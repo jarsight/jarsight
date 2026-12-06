@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/jarsight/jarsight/internal/apk"
@@ -34,11 +33,16 @@ type Options struct {
 	Offline bool
 	// Vuln configures the vulnerability lookup.
 	Vuln vuln.Options
+	// Mapping is the path of the app's R8/ProGuard mapping file
+	// (mapping.txt), to recognize classes renamed by obfuscation. App
+	// bundles carry their own, used when Mapping is empty.
+	Mapping string
 }
 
-// Run scans an app: one APK, a base APK and its split APKs, or a bundle
-// file (.apks, .xapk, .apkm...) holding them. It fails if the files cannot
-// be opened or do not form one app, or if the vulnerability lookup fails;
+// Run scans an app: one APK, a base APK and its split APKs, a file holding
+// them (.apks, .xapk, .apkm...), or an Android App Bundle (.aab). It fails
+// if the files cannot be opened or do not form one app, if the mapping
+// file belongs to another build, or if the vulnerability lookup fails;
 // problems met by the static analyzers become warnings, so that one broken
 // or hostile file does not hide the rest of the results.
 func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, error) {
@@ -58,12 +62,34 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 	} else {
 		t.Path, t.SHA256, t.Size = a.base.pkg.Path, a.base.pkg.SHA256, a.base.pkg.Size
 	}
+	t.Format = finding.FormatAPK
+	if a.bundle != nil {
+		t.Format = finding.FormatAAB
+	}
+
+	m, mws, err := useMapping(a, opts.Mapping)
+	if err != nil {
+		return nil, err
+	}
+	t.Mapping = m
+	res.Warnings = append(res.Warnings, mws...)
+
+	// Paths in reports are paths in the files given: inside an app bundle,
+	// the module's own (base/dex/classes.dex); with several APKs, the
+	// APK's name and "!" (split_config.arm64_v8a.apk!lib/...).
 	multi := len(a.splits) > 0
-	prefix := func(in *input) string {
-		if !multi {
-			return ""
+	loc := func(in *input) func(string) string {
+		return func(p string) string {
+			switch {
+			case p == "":
+				return p
+			case in.pkg.IsModule():
+				return in.pkg.EntryPath(p)
+			case multi:
+				return in.name + "!" + p
+			}
+			return p
 		}
-		return in.name + "!"
 	}
 
 	usedRetire, usedGitleaks := false, false
@@ -76,16 +102,22 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 		if x.manifest != nil {
 			policy = x.manifest
 		}
+		at := loc(in)
 		for _, u := range x.urls {
-			if u.Path != "" {
-				u.Path = prefix(in) + u.Path
-			}
+			u.Path = at(u.Path)
 			urls = append(urls, u)
 		}
-		merge(res, part, prefix(in), in == a.base)
-		if in != a.base {
+		merge(res, part, at, in == a.base, in.name)
+		switch {
+		case in == a.base:
+		case a.bundle != nil:
+			t.Modules = append(t.Modules, in.name)
+		default:
 			t.Splits = append(t.Splits, in.name)
 		}
+	}
+	if a.bundle != nil {
+		bundleExtras(a.bundle, res)
 	}
 	if policy != nil {
 		if f := cleartext.Check(dedupURLs(urls), policy.CleartextPermitted); f != nil {
@@ -201,6 +233,10 @@ func analyze(in *input, base bool) (*finding.Result, extras) {
 		})
 	}
 	analyzer("signing", func() func() {
+		if pkg.IsModule() {
+			// The app bundle's signature is read once, for the bundle.
+			return func() {}
+		}
 		sig := signing.Analyze(pkg)
 		return func() {
 			res.Target.Signing = sig.Signing
@@ -274,15 +310,9 @@ func dedupURLs(urls []secrets.URL) []secrets.URL {
 	return out
 }
 
-// merge adds the results of one APK to res. With several APKs, paths are
-// prefixed with the APK's name ("split_config.arm64_v8a.apk!lib/...").
-func merge(res, part *finding.Result, prefix string, base bool) {
-	at := func(p string) string {
-		if prefix == "" || p == "" {
-			return p
-		}
-		return prefix + p
-	}
+// merge adds the results of one APK or bundle module to res, with paths
+// translated by at.
+func merge(res, part *finding.Result, at func(string) string, base bool, name string) {
 	for _, f := range part.Findings {
 		f.Location.Path = at(f.Location.Path)
 		res.Findings = append(res.Findings, f)
@@ -317,7 +347,7 @@ func merge(res, part *finding.Result, prefix string, base bool) {
 	case base:
 		t.Signing = pt.Signing
 	case !sameSigners(t.Signing, pt.Signing):
-		res.Warnings = append(res.Warnings, finding.Warning{Path: strings.TrimSuffix(prefix, "!"),
+		res.Warnings = append(res.Warnings, finding.Warning{Path: name,
 			Message: "split APK not signed with the base APK's certificates; Android refuses to install such a set"})
 	}
 }

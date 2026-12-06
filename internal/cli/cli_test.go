@@ -138,6 +138,17 @@ func TestScanFlagsValidate(t *testing.T) {
 		},
 		{name: "invalid ignored rule", mutate: func(f *scanFlags) { f.ignoreRules = []string{"JRS MANIFEST"} }, wantErr: true},
 		{name: "empty ignored rule", mutate: func(f *scanFlags) { f.ignoreRules = []string{""} }, wantErr: true},
+		{
+			name:   "mapping file",
+			mutate: func(f *scanFlags) { f.mapping = target },
+			check: func(t *testing.T, c *scanConfig) {
+				if c.Mapping != target {
+					t.Errorf("Mapping = %q", c.Mapping)
+				}
+			},
+		},
+		{name: "missing mapping file", mutate: func(f *scanFlags) { f.mapping = target + ".missing" }, wantErr: true},
+		{name: "mapping is a directory", mutate: func(f *scanFlags) { f.mapping = t.TempDir() }, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

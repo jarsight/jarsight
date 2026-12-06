@@ -90,6 +90,7 @@ func appComponent(t *finding.Target) *cdx.Component {
 			props = append(props, cdx.Property{Name: "jarsight:android:" + name, Value: value})
 		}
 	}
+	add("packageFormat", t.Format)
 	add("versionCode", t.VersionCode)
 	add("minSdk", strconv.Itoa(t.MinSDK))
 	add("targetSdk", strconv.Itoa(t.TargetSDK))
@@ -103,6 +104,10 @@ func appComponent(t *finding.Target) *cdx.Component {
 		for _, c := range s.Certificates {
 			add("signingCertificateSha256", c.SHA256)
 		}
+	}
+	if m := t.Mapping; m != nil {
+		add("mappingId", m.ID)
+		add("mappingVerified", strconv.FormatBool(m.Verified))
 	}
 	if len(props) > 0 {
 		c.Properties = &props

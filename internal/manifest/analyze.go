@@ -7,7 +7,7 @@ import (
 
 	"github.com/jarsight/jarsight/internal/android"
 	"github.com/jarsight/jarsight/internal/android/arsc"
-	"github.com/jarsight/jarsight/internal/android/axml"
+	"github.com/jarsight/jarsight/internal/android/resfile"
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
 )
@@ -43,7 +43,7 @@ func Analyze(pkg *apk.Package) (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read manifest: %w", err)
 	}
-	doc, err := axml.Parse(data)
+	doc, err := resfile.XML(pkg, data)
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", apk.ManifestPath, err)
 	}
@@ -87,7 +87,7 @@ func Read(pkg *apk.Package) (*Manifest, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read manifest: %w", err)
 	}
-	doc, err := axml.Parse(data)
+	doc, err := resfile.XML(pkg, data)
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", apk.ManifestPath, err)
 	}
@@ -107,7 +107,7 @@ func loadTable(pkg *apk.Package, warn warnFunc) *arsc.Table {
 		warn(ResourcesPath, "cannot read resource table: %v", err)
 		return nil
 	}
-	table, err := arsc.Parse(raw)
+	table, err := resfile.Table(pkg, raw)
 	if err != nil {
 		warn(ResourcesPath, "cannot parse resource table: %v", err)
 		return nil
@@ -136,7 +136,7 @@ func loadNSC(pkg *apk.Package, table *arsc.Table, v android.Value, warn warnFunc
 		warn(path, "cannot read network security configuration: %v", err)
 		return path, nil
 	}
-	doc, err := axml.Parse(data)
+	doc, err := resfile.XML(pkg, data)
 	if err != nil {
 		warn(path, "cannot parse network security configuration: %v", err)
 		return path, nil

@@ -36,6 +36,7 @@ type scanFlags struct {
 	listComponents bool
 	showWarnings   bool
 	ignoreRules    []string
+	mapping        string
 }
 
 // scanConfig is the validated configuration of a scan.
@@ -53,19 +54,26 @@ type scanConfig struct {
 	// IgnoreRules are rule, advisory or CVE IDs whose findings are left
 	// out of the report and the exit code.
 	IgnoreRules []string
+	// Mapping is the app's R8/ProGuard mapping file, "" for none.
+	Mapping string
 }
 
 func newScanCommand(info BuildInfo) *cobra.Command {
 	var f scanFlags
 	cmd := &cobra.Command{
-		Use:   "scan [flags] <app.apk> [split.apk...]",
+		Use:   "scan [flags] <app.apk|app.aab> [split.apk...]",
 		Short: "Statically analyze a mobile application package",
 		Long: `Statically analyze an Android app.
 
 The app can be one APK, a base APK followed by its split APKs (as pulled
-from a device with "adb shell pm path"), or a bundle file holding them
-(.apks from bundletool, .xapk, .apkm).`,
+from a device with "adb shell pm path"), a file holding them (.apks from
+bundletool, .xapk, .apkm), or an Android App Bundle (.aab).
+
+For obfuscated release builds, give the build's R8 mapping file with
+--mapping to recognize renamed classes. App bundles carry their own.`,
 		Example: `  jarsight scan app.apk
+  jarsight scan app-release.aab
+  jarsight scan --mapping app/build/outputs/mapping/release/mapping.txt app-release.apk
   jarsight scan base.apk split_config.arm64_v8a.apk split_config.en.apk
   jarsight scan app.xapk
   jarsight scan --format sarif --output results.sarif app.apk
@@ -99,6 +107,8 @@ from a device with "adb shell pm path"), or a bundle file holding them
 		"table format: list the scan warnings, not just how many there are")
 	fl.StringSliceVar(&f.ignoreRules, "ignore-rule", nil,
 		"leave out findings of these rule, advisory or CVE IDs, once reviewed and accepted (repeatable or comma-separated)")
+	fl.StringVar(&f.mapping, "mapping", "",
+		"the build's R8/ProGuard mapping file (mapping.txt), to recognize classes renamed by obfuscation; it must belong to the same build")
 	return cmd
 }
 
@@ -148,6 +158,15 @@ func (f *scanFlags) validate(targets ...string) (*scanConfig, error) {
 			return nil, fmt.Errorf("target %q is not a regular file", target)
 		}
 	}
+	if f.mapping != "" {
+		info, err := os.Stat(f.mapping)
+		if err != nil {
+			return nil, fmt.Errorf("cannot read --mapping: %w", err)
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("--mapping %q is not a regular file", f.mapping)
+		}
+	}
 
 	return &scanConfig{
 		Targets:     targets,
@@ -160,6 +179,7 @@ func (f *scanFlags) validate(targets ...string) (*scanConfig, error) {
 		ListComponents: f.listComponents,
 		ShowWarnings:   f.showWarnings,
 		IgnoreRules:    ignore,
+		Mapping:        f.mapping,
 	}, nil
 }
 
@@ -171,6 +191,7 @@ func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
 	}
 	opts := scan.Options{
 		Offline: cfg.Offline,
+		Mapping: cfg.Mapping,
 		Vuln: vuln.Options{
 			BaseURL:   os.Getenv("JARSIGHT_OSV_URL"), // e.g. a mirror; empty means api.osv.dev
 			CacheDir:  vuln.DefaultCacheDir(),

@@ -19,9 +19,9 @@ import (
 
 	"github.com/jarsight/jarsight/data"
 	"github.com/jarsight/jarsight/internal/android"
-	"github.com/jarsight/jarsight/internal/android/arsc"
 	"github.com/jarsight/jarsight/internal/android/axml"
 	"github.com/jarsight/jarsight/internal/android/dex"
+	"github.com/jarsight/jarsight/internal/android/resfile"
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
 	"github.com/jarsight/jarsight/internal/textscan"
@@ -199,7 +199,7 @@ func (s *scanner) scanManifest() {
 	if err != nil {
 		return
 	}
-	doc, err := axml.Parse(data)
+	doc, err := resfile.XML(s.pkg, data)
 	if err != nil {
 		return
 	}
@@ -237,7 +237,7 @@ func (s *scanner) scanResources() {
 		s.warn("resources.arsc", "cannot read: %v", err)
 		return
 	}
-	table, err := arsc.Parse(raw)
+	table, err := resfile.Table(s.pkg, raw)
 	if err != nil {
 		return // reported by the manifest analyzer
 	}

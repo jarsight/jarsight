@@ -100,6 +100,24 @@ func writeTarget(t *tableWriter, tg *finding.Target) {
 		}
 		t.printf("Splits: %d (%s)\n", len(names), strings.Join(names, ", "))
 	}
+	if tg.Format == finding.FormatAAB {
+		line := "Format: Android App Bundle (AAB)"
+		if len(tg.Modules) > 0 {
+			names := make([]string, len(tg.Modules))
+			for i, n := range tg.Modules {
+				names[i] = clean(n)
+			}
+			line += fmt.Sprintf("; other modules: %s", strings.Join(names, ", "))
+		}
+		t.printf("%s\n", line)
+	}
+	if m := tg.Mapping; m != nil {
+		state := "verified: same R8 build"
+		if !m.Verified {
+			state = "not verified (see warnings)"
+		}
+		t.printf("Mapping: %s, %d renamed classes, %s\n", clean(m.Path), m.Renamed, state)
+	}
 	if len(tg.Frameworks) > 0 {
 		names := make([]string, len(tg.Frameworks))
 		for i, f := range tg.Frameworks {
@@ -128,7 +146,11 @@ func writeTarget(t *tableWriter, tg *finding.Target) {
 		t.printf("%s\n", line)
 	}
 	if s := tg.Signing; s != nil {
-		t.printf("Signed: %s\n", strings.Join(s.Schemes, ", "))
+		if tg.Format == finding.FormatAAB {
+			t.printf("Signed: %s (upload key; Google Play signs the APKs it delivers)\n", strings.Join(s.Schemes, ", "))
+		} else {
+			t.printf("Signed: %s\n", strings.Join(s.Schemes, ", "))
+		}
 		for _, c := range s.Certificates {
 			key := c.KeyAlgorithm
 			if c.KeyBits > 0 {

@@ -43,7 +43,7 @@ func (c *collector) dexStrings(rules []*rule, packages *packageMatcher) {
 		c.addMatches(m, e.Name, finding.ComponentLibrary, MethodDEXString)
 
 		damaged, err = dex.Classes(data, func(desc []byte) bool {
-			pc.feed(desc, e.Name)
+			pc.feed(c.pkg.Deobfuscate(desc), e.Name)
 			return true
 		})
 		if err != nil {

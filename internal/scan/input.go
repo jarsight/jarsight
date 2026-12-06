@@ -36,6 +36,9 @@ type app struct {
 	tempDirs []string
 	// file is the single file given, if only one was: an APK or a bundle.
 	file *apk.Package
+	// bundle is the Android App Bundle (.aab), if one was given; its
+	// modules are the inputs.
+	bundle *apk.Package
 }
 
 func (a *app) inputs() []*input {
@@ -90,6 +93,16 @@ func load(paths []string, limits apk.Limits) (*app, error) {
 			continue
 		}
 		a.containers = append(a.containers, pkg)
+		if pkg.IsBundle() {
+			if len(paths) > 1 {
+				return fail(fmt.Errorf("%s: an app bundle (.aab) holds the whole app; scan it on its own", p))
+			}
+			a.bundle = pkg
+			for _, m := range pkg.BundleModules() {
+				all = append(all, &input{pkg: pkg.Module(m), name: m})
+			}
+			continue
+		}
 		dir, err := os.MkdirTemp("", "jarsight-bundle-")
 		if err != nil {
 			return fail(fmt.Errorf("%s: %w", p, err))
@@ -146,7 +159,7 @@ func openBundle(pkg *apk.Package, dir string, limits apk.Limits) ([]*input, erro
 	}
 	entries := pkg.Match(isAPK)
 	if len(entries) == 0 {
-		return nil, errors.New("not an APK (no AndroidManifest.xml) nor a bundle of APKs")
+		return nil, errors.New("not an APK (no AndroidManifest.xml), an app bundle (.aab) nor a set of APKs (.apks, .xapk, .apkm)")
 	}
 	var splits []*apk.Entry
 	for _, e := range entries {

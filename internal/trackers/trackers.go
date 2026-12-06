@@ -76,7 +76,7 @@ func scan(pkg *apk.Package, m *matcher) *Result {
 			continue
 		}
 		damaged, err := dex.Classes(b, func(desc []byte) bool {
-			class, ok := className(desc)
+			class, ok := className(pkg.Deobfuscate(desc))
 			if !ok {
 				return true
 			}

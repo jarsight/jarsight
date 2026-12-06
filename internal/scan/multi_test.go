@@ -138,7 +138,7 @@ func TestRunSplitsRejected(t *testing.T) {
 		{"only splits", map[string][]byte{"a.apk": split}, []string{"a.apk", "a.apk"}, "no base APK"},
 		{"two bases", map[string][]byte{"a.apk": base, "b.apk": base}, []string{"a.apk", "b.apk"}, "several base APKs"},
 		{"split of another app", map[string][]byte{"a.apk": base, "b.apk": other}, []string{"a.apk", "b.apk"}, "belongs to com.other.app"},
-		{"zip without APKs", map[string][]byte{"x.zip": bundle(t, map[string][]byte{"readme.txt": []byte("hi")})}, []string{"x.zip"}, "nor a bundle"},
+		{"zip without APKs", map[string][]byte{"x.zip": bundle(t, map[string][]byte{"readme.txt": []byte("hi")})}, []string{"x.zip"}, "nor a set of APKs"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

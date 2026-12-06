@@ -104,10 +104,21 @@ type Package struct {
 
 	limits  Limits
 	file    io.ReaderAt
-	closer  io.Closer // nil for packages read from memory
+	closer  io.Closer // nil for packages read from memory and bundle modules
 	entries []*Entry
 	byName  map[string]*Entry
-	read    atomic.Int64
+	// read counts the bytes decompressed, shared by an app bundle and the
+	// views of its modules so that MaxTotalRead bounds the whole file.
+	read *atomic.Int64
+
+	// Proto is true when the compiled XML files and the resource table
+	// are in aapt2's protobuf format: in the modules of an app bundle.
+	Proto bool
+	// origin maps the entry names of a bundle module view to the names
+	// in the bundle; nil otherwise.
+	origin map[string]string
+	// classes maps obfuscated class names back to the original ones.
+	classes ClassMapper
 }
 
 // Open opens the APK at path with the given limits. A zero field in limits
@@ -157,6 +168,7 @@ func newPackage(f io.ReaderAt, fileSize int64, path string, limits Limits) (*Pac
 		limits: limits,
 		file:   f,
 		byName: make(map[string]*Entry, len(zr.File)),
+		read:   new(atomic.Int64),
 	}
 	for _, zf := range zr.File {
 		e := &Entry{

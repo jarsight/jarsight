@@ -121,9 +121,13 @@ type Component struct {
 
 // Target describes the scanned package.
 type Target struct {
-	Path        string `json:"path"`
-	SHA256      string `json:"sha256"`
-	Size        int64  `json:"size"`
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Size   int64  `json:"size"`
+	// Format is what was scanned: FormatAPK (an APK, or a base APK and
+	// its splits, given as files or in a bundle file such as .apks) or
+	// FormatAAB (an Android App Bundle).
+	Format      string `json:"format"`
 	PackageName string `json:"packageName,omitempty"`
 	VersionName string `json:"versionName,omitempty"`
 	VersionCode string `json:"versionCode,omitempty"`
@@ -138,10 +142,47 @@ type Target struct {
 	// by entry name inside a bundle. Paths in findings and evidence from a
 	// split start with its name and "!".
 	Splits []string `json:"splits,omitempty"`
+	// Modules are the modules of an app bundle other than base (dynamic
+	// features, asset packs). Paths in findings are paths in the bundle.
+	Modules []string `json:"modules,omitempty"`
 	// Signing describes the package's signatures, nil if none was read.
+	// For an app bundle it is the upload key's signature; Google Play
+	// signs the APKs it delivers with the app signing key.
 	Signing *Signing `json:"signing,omitempty"`
+	// Mapping describes the R8/ProGuard mapping used to recognize renamed
+	// classes, nil if none was used.
+	Mapping *Mapping `json:"mapping,omitempty"`
 	// Permissions are the permissions the app requests, listed for review.
 	Permissions []Permission `json:"permissions,omitempty"`
+}
+
+// Target formats.
+const (
+	FormatAPK = "apk"
+	FormatAAB = "aab"
+)
+
+// Mapping sources.
+const (
+	// MappingFile is a mapping file given with --mapping.
+	MappingFile = "file"
+	// MappingBundle is the mapping an app bundle carries in its metadata.
+	MappingBundle = "bundle"
+)
+
+// Mapping is the R8/ProGuard mapping used for a scan.
+type Mapping struct {
+	// Source is MappingFile or MappingBundle.
+	Source string `json:"source"`
+	// Path is the mapping file, or its entry in the bundle.
+	Path string `json:"path"`
+	// ID is the R8 map ID of the mapping, "" if it has none.
+	ID string `json:"id,omitempty"`
+	// Verified is true when the app's code records the same R8 map ID,
+	// which proves the mapping belongs to this build.
+	Verified bool `json:"verified"`
+	// Renamed is the number of renamed classes in the mapping.
+	Renamed int `json:"renamedClasses"`
 }
 
 // Permission protections worth reviewing.
