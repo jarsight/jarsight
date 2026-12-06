@@ -66,6 +66,9 @@ func (c *collector) nativeStrings(rules []*rule) {
 		m := newFileMatcher(rules)
 		textscan.PrintableRuns(data, minNativeString, m.feed)
 		c.addMatches(m, lib.Name, finding.ComponentNative, MethodNativeString)
+		if c.opts.Native != nil {
+			c.opts.Native(lib, data)
+		}
 	}
 }
 

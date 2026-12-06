@@ -6,9 +6,9 @@
 //	jarsight scan demo.apk
 //
 // It contains a debuggable manifest with an exported service, OkHttp 3.12.0
-// (with known vulnerabilities), OpenSSL 1.1.1w and AppsFlyer tracker
-// classes. It contains no secrets, so that it can be committed or uploaded
-// without tripping secret scanners.
+// (with known vulnerabilities), OpenSSL 1.1.1w built without stack canaries
+// and AppsFlyer tracker classes. It contains no secrets, so that it can be
+// committed or uploaded without tripping secret scanners.
 package main
 
 import (
@@ -53,6 +53,6 @@ func build() ([]byte, error) {
 		Add(apkgen.ManifestPath, axml).
 		Classes("classes.dex", "com.example.demo.MainActivity", "com.appsflyer.AppsFlyerLib").
 		DEX("classes2.dex", "okhttp/3.12.0").
-		AddStored("lib/arm64-v8a/libcrypto.so", []byte("\x7fELF\x00OpenSSL 1.1.1w  11 Sep 2023\x00")).
+		AddStored("lib/arm64-v8a/libcrypto.so", apkgen.ELF{Imports: []string{"memcpy"}, Data: "\x00OpenSSL 1.1.1w  11 Sep 2023\x00"}.Bytes()).
 		Build()
 }

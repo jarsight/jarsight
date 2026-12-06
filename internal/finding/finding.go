@@ -21,6 +21,8 @@ const (
 	CategoryConfiguration Category = "configuration"
 	// CategorySigning covers the package's signatures.
 	CategorySigning Category = "signing"
+	// CategoryNative covers the exploit mitigations of native libraries.
+	CategoryNative Category = "native"
 )
 
 // Location points to where a finding was observed inside the scanned package.

@@ -13,6 +13,7 @@ import (
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
 	"github.com/jarsight/jarsight/internal/framework"
+	"github.com/jarsight/jarsight/internal/hardening"
 	"github.com/jarsight/jarsight/internal/inventory"
 	"github.com/jarsight/jarsight/internal/jslibs"
 	"github.com/jarsight/jarsight/internal/manifest"
@@ -172,10 +173,16 @@ func analyze(in *input, base bool) (*finding.Result, bool) {
 		}
 	})
 	analyzer("inventory", func() func() {
-		inv := inventory.Collect(pkg)
+		// The native libraries are decompressed once, for the inventory
+		// and the hardening checks.
+		hc := hardening.NewChecker()
+		inv := inventory.CollectWith(pkg, inventory.Options{Native: hc.Check})
+		hf, hw := hc.Result()
 		return func() {
 			res.Components = append(res.Components, inv.Components...)
 			res.Warnings = append(res.Warnings, inv.Warnings...)
+			res.Findings = append(res.Findings, hf...)
+			res.Warnings = append(res.Warnings, hw...)
 		}
 	})
 	analyzer("secrets", func() func() {

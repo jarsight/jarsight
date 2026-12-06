@@ -54,6 +54,6 @@ func App(tb testing.TB) string {
 		</manifest>`).
 		Classes("classes.dex", "com.example.demo.MainActivity", "com.appsflyer.AppsFlyerLib", HostileClass).
 		DEX("classes2.dex", "okhttp/4.12.0", Secret(tb, "aws-access-key-id")).
-		AddStored("lib/arm64-v8a/libcrypto.so", []byte("\x7fELF\x00OpenSSL 1.1.1w  11 Sep 2023\x00")).
+		AddStored("lib/arm64-v8a/libcrypto.so", apkgen.ELF{Imports: []string{"memcpy", "__stack_chk_fail"}, Data: "\x00OpenSSL 1.1.1w  11 Sep 2023\x00"}.Bytes()).
 		WriteFile(tb)
 }

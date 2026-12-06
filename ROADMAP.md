@@ -28,6 +28,8 @@ access with `--offline`, and only data and code under permissive licenses
 - Libraries without a version string, recognized by their packages.
 - More manifest checks (test builds, task hijacking, scoped storage, unverified
   web links) and the requested permissions.
+- Native library hardening (checksec): executable stack, W^X, text
+  relocations, RELRO and stack canaries.
 
 ## Next
 
@@ -43,12 +45,6 @@ release, rather than linking gitleaks as a library:
 - drop patterns Go's `regexp` cannot compile;
 - keep the rule IDs, so findings can be traced back to the gitleaks rule;
 - credit gitleaks in NOTICE and in the reports.
-
-### Native library hardening
-
-The checks of `checksec` on every `.so` file: stack protector, NX,
-RELRO, fortified functions. Go's standard library reads ELF files, so no
-new dependency is needed.
 
 ### Cleartext URLs
 

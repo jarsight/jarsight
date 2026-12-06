@@ -30,8 +30,8 @@ func baseAPK(t *testing.T) []byte {
 
 func abiSplit(t *testing.T, pkg string) []byte {
 	return apkgen.New().Manifest(t, splitManifest(pkg, "config.arm64_v8a")).
-		AddStored("lib/arm64-v8a/libcrypto.so", []byte("\x7fELF\x00OpenSSL 1.1.1w  11 Sep 2023\x00")).
-		AddStored("lib/arm64-v8a/libflutter.so", []byte("\x7fELF")).Bytes(t)
+		AddStored("lib/arm64-v8a/libcrypto.so", apkgen.ELF{Imports: []string{"memcpy", "__stack_chk_fail"}, Data: "\x00OpenSSL 1.1.1w  11 Sep 2023\x00"}.Bytes()).
+		AddStored("lib/arm64-v8a/libflutter.so", apkgen.ELF{}.Bytes()).Bytes(t)
 }
 
 // write stores files in a temporary directory and returns their paths.

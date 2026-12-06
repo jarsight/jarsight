@@ -18,6 +18,9 @@ linters:
   settings:
     misspell:
       locale: US
+      # ELF names (DT_RELA, PT_GNU_RELRO...).
+      ignore-rules:
+        - rela
   exclusions:
     presets:
       - std-error-handling

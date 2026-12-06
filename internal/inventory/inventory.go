@@ -30,6 +30,7 @@ type Result struct {
 
 type collector struct {
 	pkg      *apk.Package
+	opts     Options
 	comps    []finding.Component
 	warnings []finding.Warning
 }
@@ -74,9 +75,22 @@ func (c *collector) add(group, name, version, method, path string, conf finding.
 	c.comps = append(c.comps, comp)
 }
 
+// Options configures Collect.
+type Options struct {
+	// Native, if set, is called with the contents of each native library
+	// read for the inventory, so that other checks need not decompress
+	// it again. It runs in the caller's goroutine; data must not be kept.
+	Native func(lib apk.NativeLib, data []byte)
+}
+
 // Collect runs every detector over the package.
 func Collect(pkg *apk.Package) *Result {
-	c := &collector{pkg: pkg}
+	return CollectWith(pkg, Options{})
+}
+
+// CollectWith is Collect with options.
+func CollectWith(pkg *apk.Package, opts Options) *Result {
+	c := &collector{pkg: pkg, opts: opts}
 	rules := defaultRules()
 	c.metaInfVersions()
 	c.rootProperties()

@@ -21,6 +21,11 @@ versions may contain breaking changes).
   (StrandHogg, `JRS-MANIFEST-008`), opting out of scoped storage
   (`JRS-MANIFEST-009`) and web links without App Links verification
   (`JRS-MANIFEST-010`).
+- Native libraries are checked for exploit mitigations, as checksec does:
+  executable stack (`JRS-NATIVE-001`), writable and executable segments
+  (`JRS-NATIVE-002`), text relocations (`JRS-NATIVE-003`), RELRO
+  (`JRS-NATIVE-004`) and stack canaries (`JRS-NATIVE-005`). The libraries
+  are decompressed once, for the inventory and these checks.
 - Reports list the permissions the app requests (`target.permissions`),
   marking the dangerous and special-access ones; the table shows them.
 - govulncheck runs in CI, every week and before each release

@@ -215,6 +215,26 @@ signatures; use `apksigner verify` for that.
 | `JRS-SIGN-004` | v1-only signature using MD5 or SHA-1 |
 | `JRS-SIGN-005` | Expired signing certificate |
 
+### Native libraries
+
+Every shared library under `lib/<abi>/` is checked for the exploit mitigations
+of its build, as [checksec](https://github.com/slimm609/checksec) does. Each
+rule gives one finding that lists the libraries failing it.
+
+| Rule | Finding |
+|---|---|
+| `JRS-NATIVE-001` | Executable stack (`PT_GNU_STACK`) |
+| `JRS-NATIVE-002` | Writable and executable segment |
+| `JRS-NATIVE-003` | Text relocations (code not position independent) |
+| `JRS-NATIVE-004` | No RELRO, in libraries that have relocations |
+| `JRS-NATIVE-005` | No stack canaries in a library that calls C buffer functions (`memcpy`, `strcpy`, `sprintf`...) |
+
+Libraries written in Go, Rust or Dart are not checked for stack canaries, nor
+is the NDK's own C++ runtime (`libc++_shared.so`), which app developers
+cannot rebuild. `_FORTIFY_SOURCE` is not checked: with Android's libc, a
+fortified library often has no `__*_chk` calls, so their absence proves
+nothing.
+
 ### Libraries
 
 Versions are read from `META-INF/*.version` files, `*.properties` files,
