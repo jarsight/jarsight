@@ -215,6 +215,20 @@ signatures; use `apksigner verify` for that.
 | `JRS-SIGN-004` | v1-only signature using MD5 or SHA-1 |
 | `JRS-SIGN-005` | Expired signing certificate |
 
+### Cleartext URLs
+
+`JRS-NETWORK-001` lists the servers the app may reach over plain HTTP: hosts of
+`http://` URLs found in its code (DEX files, the manifest, and the JavaScript
+and HTML of hybrid apps) that its network security policy does not block,
+following the network security configuration as Android does (most specific
+`domain-config`, then `base-config`, then the defaults of the target SDK).
+
+Libraries are full of `http://` links that are never fetched, so these are
+left out: links in string resources and other assets (opened in a browser),
+local and reserved addresses, XML namespaces, schemas and licenses, and
+documentation sites that libraries mention in their messages. Some reported
+URLs may still be unused: check where they are used.
+
 ### Native libraries
 
 Every shared library under `lib/<abi>/` is checked for the exploit mitigations

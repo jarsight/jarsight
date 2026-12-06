@@ -23,6 +23,8 @@ const (
 	CategorySigning Category = "signing"
 	// CategoryNative covers the exploit mitigations of native libraries.
 	CategoryNative Category = "native"
+	// CategoryNetwork covers servers the app may reach insecurely.
+	CategoryNetwork Category = "network"
 )
 
 // Location points to where a finding was observed inside the scanned package.

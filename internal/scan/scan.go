@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/jarsight/jarsight/internal/apk"
+	"github.com/jarsight/jarsight/internal/cleartext"
 	"github.com/jarsight/jarsight/internal/finding"
 	"github.com/jarsight/jarsight/internal/framework"
 	"github.com/jarsight/jarsight/internal/hardening"
@@ -65,12 +66,28 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 	}
 
 	usedRetire := false
+	var policy *manifest.Result
+	var urls []secrets.URL
 	for _, in := range a.inputs() {
-		part, retire := analyze(in, in == a.base)
-		usedRetire = usedRetire || retire
+		part, x := analyze(in, in == a.base)
+		usedRetire = usedRetire || x.retire
+		if x.manifest != nil {
+			policy = x.manifest
+		}
+		for _, u := range x.urls {
+			if u.Path != "" {
+				u.Path = prefix(in) + u.Path
+			}
+			urls = append(urls, u)
+		}
 		merge(res, part, prefix(in), in == a.base)
 		if in != a.base {
 			t.Splits = append(t.Splits, in.name)
+		}
+	}
+	if policy != nil {
+		if f := cleartext.Check(dedupURLs(urls), policy.CleartextPermitted); f != nil {
+			res.Findings = append(res.Findings, *f)
 		}
 	}
 	for _, c := range a.containers {
@@ -101,13 +118,24 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 	return res, nil
 }
 
+// extras are analysis results that are combined across APKs before they
+// become findings.
+type extras struct {
+	// retire is whether Retire.js data was used.
+	retire bool
+	// manifest is the base APK's manifest analysis, nil for splits or if
+	// the manifest could not be read.
+	manifest *manifest.Result
+	urls     []secrets.URL
+}
+
 // analyze runs the analyzers on one APK. The manifest, signature and
 // Cordova checks run on the base APK only: a split has a minimal manifest
-// of its own and must be signed like the base. It returns whether
-// Retire.js data was used.
-func analyze(in *input, base bool) (*finding.Result, bool) {
+// of its own and must be signed like the base.
+func analyze(in *input, base bool) (*finding.Result, extras) {
 	pkg := in.pkg
 	res := &finding.Result{}
+	var x extras
 	var (
 		mu sync.Mutex
 		wg sync.WaitGroup
@@ -144,6 +172,7 @@ func analyze(in *input, base bool) (*finding.Result, bool) {
 				t.PackageName, t.VersionName, t.VersionCode = m.Manifest.Package, m.Manifest.VersionName, m.Manifest.VersionCode
 				t.MinSDK, t.TargetSDK = m.Manifest.MinSDK, m.Manifest.TargetSDK
 				t.Permissions = manifest.Classify(m.Manifest.UsesPermissions)
+				x.manifest = m
 				res.Findings = append(res.Findings, m.Findings...)
 				res.Warnings = append(res.Warnings, m.Warnings...)
 			}
@@ -190,16 +219,16 @@ func analyze(in *input, base bool) (*finding.Result, bool) {
 		return func() {
 			res.Findings = append(res.Findings, sec.Findings...)
 			res.Warnings = append(res.Warnings, sec.Warnings...)
+			x.urls = sec.URLs
 		}
 	})
-	usedRetire := false
 	analyzer("javascript", func() func() {
 		js := jslibs.Scan(pkg)
 		return func() {
 			res.Components = append(res.Components, js.Components...)
 			res.Findings = append(res.Findings, js.Findings...)
 			res.Warnings = append(res.Warnings, js.Warnings...)
-			usedRetire = slices.ContainsFunc(js.Components, func(c finding.Component) bool {
+			x.retire = slices.ContainsFunc(js.Components, func(c finding.Component) bool {
 				return c.Type == finding.ComponentJavaScript
 			})
 		}
@@ -217,7 +246,22 @@ func analyze(in *input, base bool) (*finding.Result, bool) {
 	for _, w := range pkg.Warnings() {
 		res.Warnings = append(res.Warnings, finding.Warning{Path: w.Entry, Message: w.Message})
 	}
-	return res, usedRetire
+	return res, x
+}
+
+// dedupURLs keeps the first URL of each host, adding up the counts.
+func dedupURLs(urls []secrets.URL) []secrets.URL {
+	index := map[string]int{}
+	var out []secrets.URL
+	for _, u := range urls {
+		if i, ok := index[u.Host]; ok {
+			out[i].Count += u.Count
+			continue
+		}
+		index[u.Host] = len(out)
+		out = append(out, u)
+	}
+	return out
 }
 
 // merge adds the results of one APK to res. With several APKs, paths are

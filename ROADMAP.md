@@ -30,6 +30,7 @@ access with `--offline`, and only data and code under permissive licenses
   web links) and the requested permissions.
 - Native library hardening (checksec): executable stack, W^X, text
   relocations, RELRO and stack canaries.
+- Cleartext URLs that the app's network security policy allows.
 
 ## Next
 
@@ -45,11 +46,6 @@ release, rather than linking gitleaks as a library:
 - drop patterns Go's `regexp` cannot compile;
 - keep the rule IDs, so findings can be traced back to the gitleaks rule;
 - credit gitleaks in NOTICE and in the reports.
-
-### Cleartext URLs
-
-Report `http://` URLs found in code and resources, pointing to specific
-servers the app may talk to without encryption.
 
 ## Later
 

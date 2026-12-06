@@ -2,7 +2,9 @@ package manifest
 
 import (
 	"fmt"
+	"strings"
 
+	"github.com/jarsight/jarsight/internal/android"
 	"github.com/jarsight/jarsight/internal/android/axml"
 )
 
@@ -141,4 +143,46 @@ func defaultCleartext(targetSDK int) bool {
 // otherwise, for the given target SDK.
 func defaultTrustsUser(targetSDK int) bool {
 	return targetSDK < APINougat
+}
+
+// CleartextPermitted reports whether Android lets the app send cleartext
+// (HTTP) traffic to host, following the network security configuration
+// as Android does: the most specific matching domain-config, then the
+// base-config, then the platform default for the target SDK. Without a
+// configuration, android:usesCleartextTraffic decides. If the
+// configuration could not be read, it answers true: nothing proves the
+// traffic is blocked.
+func (r *Result) CleartextPermitted(host string) bool {
+	m := r.Manifest
+	if m == nil {
+		return true
+	}
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if m.Application.NetworkSecurityConfig.Type == android.TypeNull {
+		if v := m.Application.UsesCleartextTraffic; v != nil {
+			return *v
+		}
+		return defaultCleartext(m.TargetSDK)
+	}
+	nsc := r.NSC
+	if nsc == nil {
+		return true
+	}
+	best, bestLen := (*DomainConfig)(nil), -1
+	for i := range nsc.Domains {
+		for _, d := range nsc.Domains[i].Domains {
+			name := strings.ToLower(strings.TrimSpace(d.Name))
+			match := host == name || (d.IncludeSubdomains && strings.HasSuffix(host, "."+name))
+			if match && len(name) > bestLen {
+				best, bestLen = &nsc.Domains[i], len(name)
+			}
+		}
+	}
+	if best != nil && best.CleartextPermitted != nil {
+		return *best.CleartextPermitted
+	}
+	if nsc.Base != nil && nsc.Base.CleartextPermitted != nil {
+		return *nsc.Base.CleartextPermitted
+	}
+	return defaultCleartext(m.TargetSDK)
 }

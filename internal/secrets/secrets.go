@@ -54,6 +54,12 @@ var defaultRules = sync.OnceValue(func() []*rule {
 type Result struct {
 	Findings []finding.Finding
 	Warnings []finding.Warning
+	// URLs are the cleartext (http://) URLs found in code: DEX files, the
+	// manifest and the JavaScript and HTML of hybrid apps, one per host,
+	// in the order they were found. String resources, other assets and
+	// native libraries are not searched: their URLs are mostly links
+	// opened in a browser, or documentation of the libraries.
+	URLs []URL
 }
 
 type scanner struct {
@@ -62,15 +68,21 @@ type scanner struct {
 	res   *Result
 	// seen deduplicates (rule, value, path).
 	seen map[[3]string]bool
+	// urls indexes urlOrder by host.
+	urls     map[string]*URL
+	urlOrder []*URL
 }
 
 // Scan looks for secrets in every supported location of the package.
 func Scan(pkg *apk.Package) *Result {
-	s := &scanner{pkg: pkg, rules: defaultRules(), res: &Result{}, seen: map[[3]string]bool{}}
+	s := &scanner{pkg: pkg, rules: defaultRules(), res: &Result{}, seen: map[[3]string]bool{}, urls: map[string]*URL{}}
 	s.scanDEX()
 	s.scanManifest()
 	s.scanResources()
 	s.scanFiles()
+	for _, u := range s.urlOrder {
+		s.res.URLs = append(s.res.URLs, *u)
+	}
 	return s.res
 }
 
@@ -78,8 +90,17 @@ func (s *scanner) warn(path, format string, args ...any) {
 	s.res.Warnings = append(s.res.Warnings, finding.Warning{Path: path, Message: fmt.Sprintf(format, args...)})
 }
 
-// check applies every rule to str and records what it finds at path/detail.
-func (s *scanner) check(str []byte, path, detail string) {
+// check applies every rule to str and records what it finds at path/detail,
+// including http:// URLs if urls is set.
+func (s *scanner) check(str []byte, path, detail string, urls bool) {
+	if urls {
+		s.findURLs(str, path, detail)
+	}
+	s.checkSecrets(str, path, detail)
+}
+
+// checkSecrets applies every rule to str.
+func (s *scanner) checkSecrets(str []byte, path, detail string) {
 	for _, r := range s.rules {
 		for _, m := range r.matches(str) {
 			key := [3]string{r.ID, m.material, path}
@@ -121,7 +142,7 @@ func (s *scanner) scanDEX() {
 			continue
 		}
 		_, err = dex.Strings(data, func(raw []byte) bool {
-			s.check(raw, e.Name, "")
+			s.check(raw, e.Name, "", true)
 			return true
 		})
 		if err != nil {
@@ -146,7 +167,7 @@ func (s *scanner) scanManifest() {
 	walk = func(el *axml.Element) {
 		for _, a := range el.Attrs {
 			if a.Value.Str != "" {
-				s.check([]byte(a.Value.Str), apk.ManifestPath, manifestDetail(el))
+				s.check([]byte(a.Value.Str), apk.ManifestPath, manifestDetail(el), true)
 			}
 		}
 		for _, c := range el.Children {
@@ -185,7 +206,7 @@ func (s *scanner) scanResources() {
 		if detail == "" {
 			detail = fmt.Sprintf("resource %#08x", id)
 		}
-		s.check([]byte(str), "resources.arsc", detail)
+		s.check([]byte(str), "resources.arsc", detail, false)
 	})
 }
 
@@ -209,8 +230,9 @@ func (s *scanner) scanFiles() {
 			s.warn(e.Name, "cannot read: %v", err)
 			continue
 		}
+		urls := webCode(e.Name)
 		textscan.TextRuns(data, minRun, func(run []byte) {
-			s.check(run, e.Name, "")
+			s.check(run, e.Name, "", urls)
 		})
 	}
 }
