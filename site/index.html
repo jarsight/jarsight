@@ -22,7 +22,7 @@
     "description": "Open source scanner for Android apps (APK): library inventory as a CycloneDX SBOM, known vulnerabilities from OSV.dev, manifest checks, hard-coded secrets and tracking SDKs, with SARIF output for CI pipelines.",
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Linux, macOS, Windows",
-    "softwareVersion": "0.1.0-alpha.2",
+    "softwareVersion": "0.1.0-alpha.3",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "codeRepository": "https://github.com/jarsight/jarsight",
     "downloadUrl": "https://github.com/jarsight/jarsight/releases",
@@ -43,7 +43,7 @@
       <a href="#fit">Where it fits</a>
       <a href="/docs/">Docs</a>
       <a href="https://github.com/jarsight/jarsight">GitHub</a>
-      <a class="version" href="https://github.com/jarsight/jarsight/releases" title="Latest release">v0.1.0-alpha.2</a>
+      <a class="version" href="https://github.com/jarsight/jarsight/releases" title="Latest release">v0.1.0-alpha.3</a>
     </nav>
   </header>
 
@@ -172,7 +172,7 @@
           <div class="path"><span class="tree">├─</span> AndroidManifest.xml</div>
           <div class="what"><h3>Manifest</h3>
             <p>Debuggable builds, backups, cleartext traffic, components exported without a permission,
-              trust in user-installed CAs and old minimum SDKs, following Android's own defaults for the app's SDK levels.</p></div>
+              trust in user-installed CAs, task hijacking and old minimum SDKs, following Android's own defaults for the app's SDK levels.</p></div>
           <div class="tags"><span class="t high">debuggable</span><span class="t med">exported</span><span class="t med">cleartext</span></div>
         </div>
 
@@ -186,7 +186,7 @@
         <div class="row r3">
           <div class="path"><span class="tree">├─</span> lib/&lt;abi&gt;/*.so</div>
           <div class="what"><h3>Native libraries</h3>
-            <p>OpenSSL, SQLite, curl and other C libraries bundled inside, with the exact version they were built from.</p></div>
+            <p>OpenSSL, SQLite, curl and other C libraries bundled inside, with the exact version they were built from, and whether they were built with exploit mitigations (NX, RELRO, stack canaries).</p></div>
           <div class="tags"><span class="t">openssl 1.1.1w</span></div>
         </div>
 

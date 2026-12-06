@@ -7,6 +7,13 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] - 2026-12-06
+
+Third alpha: binaries built with Go 1.27.4, documentation for every rule
+linked from the reports, native library hardening checks, more manifest
+checks and 88 secret formats from gitleaks. Rule IDs and the JSON format
+may still change.
+
 ### Security
 
 - Builds require Go 1.27.4. The 0.1.0-alpha.1 and 0.1.0-alpha.2 binaries
@@ -139,6 +146,7 @@ checksums and build provenance attestations
 - Sanitization of all text taken from scanned apps before it reaches the
   terminal.
 
-[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.2...HEAD
+[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.3...HEAD
+[0.1.0-alpha.3]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/jarsight/jarsight/releases/tag/v0.1.0-alpha.1
