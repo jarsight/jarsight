@@ -49,6 +49,11 @@ func TestRun(t *testing.T) {
 			t.Errorf("no %s findings: %+v", c, res.Findings)
 		}
 	}
+	for _, f := range res.Findings {
+		if !strings.HasPrefix(f.Help, "https://jarsight.dev/docs/rules/#JRS-") {
+			t.Errorf("%s: help = %q", f.RuleID, f.Help)
+		}
+	}
 	for i := 1; i < len(res.Findings); i++ {
 		if res.Findings[i-1].Severity < res.Findings[i].Severity {
 			t.Errorf("findings not sorted by severity")

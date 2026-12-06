@@ -8,6 +8,7 @@ import (
 
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
+	"github.com/jarsight/jarsight/internal/rules/rulestest"
 	"github.com/jarsight/jarsight/internal/testutil/apkgen"
 )
 
@@ -51,6 +52,7 @@ func TestInspect(t *testing.T) {
 			c := NewChecker()
 			c.Check(lib(path), tt.lib.Bytes())
 			fs, ws := c.Result()
+			rulestest.Check(t, fs)
 			if len(ws) > 0 {
 				t.Fatalf("warnings: %v", ws)
 			}

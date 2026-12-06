@@ -174,6 +174,9 @@ func writeFindings(t *tableWriter, res *finding.Result, minSeverity finding.Seve
 		if f.Evidence != "" {
 			t.printf("%s%s\n", indent, clean(f.Evidence))
 		}
+		if f.Help != "" {
+			t.printf("%s%s\n", indent, t.style("\x1b[2m", "How to fix: "+clean(f.Help)))
+		}
 	}
 }
 

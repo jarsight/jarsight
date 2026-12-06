@@ -256,7 +256,10 @@ func newRule(f *finding.Finding) sarifRule {
 		}
 		r.Help = &sarifText{Text: help}
 	}
-	if len(f.References) > 0 {
+	switch {
+	case f.Help != "":
+		r.HelpURI = f.Help
+	case len(f.References) > 0:
 		r.HelpURI = f.References[0]
 	}
 	tags := []string{"security", string(f.Category)}

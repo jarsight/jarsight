@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/jarsight/jarsight/internal/finding"
+	"github.com/jarsight/jarsight/internal/rules/rulestest"
 	"github.com/jarsight/jarsight/internal/secrets"
 )
 
@@ -60,6 +61,7 @@ func TestCheck(t *testing.T) {
 		t.Errorf("finding with cleartext blocked: %+v", f)
 	}
 	f := Check(urls, someBlocked)
+	rulestest.Check(t, []finding.Finding{*f})
 	if f == nil {
 		t.Fatal("no finding")
 	}

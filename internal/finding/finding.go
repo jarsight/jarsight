@@ -63,6 +63,9 @@ type Finding struct {
 	// Evidence is a short, redacted excerpt supporting the finding.
 	Evidence   string   `json:"evidence,omitempty"`
 	References []string `json:"references,omitempty"`
+	// Help is the documentation of the rule: what it detects, why it
+	// matters and how to fix it. Empty for advisories (CVE, GHSA).
+	Help string `json:"help,omitempty"`
 	// CWE identifiers, e.g. "CWE-489".
 	CWE []string `json:"cwe,omitempty"`
 	// Vulnerability is set only for findings of CategoryVulnerability.

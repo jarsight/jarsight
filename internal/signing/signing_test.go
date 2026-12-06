@@ -18,6 +18,7 @@ import (
 
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
+	"github.com/jarsight/jarsight/internal/rules/rulestest"
 	"github.com/jarsight/jarsight/internal/testutil/apkgen"
 )
 
@@ -143,7 +144,9 @@ func analyze(t *testing.T, a *apkgen.APK) *Result {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = pkg.Close() })
-	return Analyze(pkg)
+	res := Analyze(pkg)
+	rulestest.Check(t, res.Findings)
+	return res
 }
 
 func TestAnalyze(t *testing.T) {

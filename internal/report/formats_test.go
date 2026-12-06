@@ -52,6 +52,7 @@ func TestSARIF(t *testing.T) {
 					Name, Version string
 					Rules         []struct {
 						ID                   string
+						HelpURI              string
 						DefaultConfiguration struct{ Level string }
 						Properties           map[string]any
 					}
@@ -101,8 +102,14 @@ func TestSARIF(t *testing.T) {
 		}
 	}
 	sev := map[string]any{}
+	help := map[string]string{}
 	for _, r := range run.Tool.Driver.Rules {
 		sev[r.ID] = r.Properties["security-severity"]
+		help[r.ID] = r.HelpURI
+	}
+	// Jarsight rules link to their documentation, advisories to OSV.
+	if help["JRS-A"] != "https://jarsight.dev/docs/rules/#JRS-A" || help["TEST-A"] != "https://osv.dev/vulnerability/TEST-A" {
+		t.Errorf("helpUri = %v", help)
 	}
 	want := map[string]any{"JRS-A": "8.0", "JRS-B": "2.0", "TEST-A": "7.5", "TEST-B": "2.0"}
 	for id, w := range want {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
+	"github.com/jarsight/jarsight/internal/rules/rulestest"
 	"github.com/jarsight/jarsight/internal/testutil/apkgen"
 )
 
@@ -63,6 +64,7 @@ func analyze(t *testing.T, a *apkgen.APK) *Result {
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
+	rulestest.Check(t, res.Findings)
 	return res
 }
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
+	"github.com/jarsight/jarsight/internal/rules/rulestest"
 	"github.com/jarsight/jarsight/internal/testutil/apkgen"
 )
 
@@ -97,7 +98,7 @@ func TestCordova(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			a := apkgen.New().Add(cordovaJS, []byte("//")).XML(t, ConventionalConfigPath, config(tt.body))
-			res := Analyze(open(t, a))
+			res := analyze(t, open(t, a))
 			var got []string
 			for _, f := range res.Findings {
 				got = append(got, f.RuleID)
@@ -125,7 +126,7 @@ func TestCordovaObfuscatedPath(t *testing.T) {
 	a := apkgen.New().Add(cordovaJS, []byte("//")).
 		Resources(table, apkgen.TableOptions{}).
 		XML(t, "res/Qz.xml", config(`<allow-navigation href="*"/>`))
-	res := Analyze(open(t, a))
+	res := analyze(t, open(t, a))
 	if len(res.Findings) != 1 || res.Findings[0].Location.Path != "res/Qz.xml" {
 		t.Errorf("findings: %+v, warnings: %v", res.Findings, res.Warnings)
 	}
@@ -147,7 +148,7 @@ func TestCordovaProblems(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res := Analyze(open(t, tt.apk(t)))
+			res := analyze(t, open(t, tt.apk(t)))
 			if len(res.Findings) != 0 || len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0].Message, tt.warn) {
 				t.Errorf("findings %v, warnings %v", res.Findings, res.Warnings)
 			}
@@ -155,7 +156,7 @@ func TestCordovaProblems(t *testing.T) {
 	}
 	// config.xml of a non-Cordova app is not checked.
 	a := apkgen.New().XML(t, ConventionalConfigPath, config(`<allow-navigation href="*"/>`))
-	if res := Analyze(open(t, a)); len(res.Findings)+len(res.Warnings) != 0 || len(res.Frameworks) != 0 {
+	if res := analyze(t, open(t, a)); len(res.Findings)+len(res.Warnings) != 0 || len(res.Frameworks) != 0 {
 		t.Errorf("non-Cordova app: %+v", res)
 	}
 }
@@ -169,4 +170,12 @@ func TestShort(t *testing.T) {
 	if short("abc") != "abc" {
 		t.Error("short changed a short string")
 	}
+}
+
+// analyze runs Analyze and checks its findings against the rule catalog.
+func analyze(t *testing.T, pkg *apk.Package) *Result {
+	t.Helper()
+	res := Analyze(pkg)
+	rulestest.Check(t, res.Findings)
+	return res
 }

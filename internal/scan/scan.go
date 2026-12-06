@@ -18,6 +18,7 @@ import (
 	"github.com/jarsight/jarsight/internal/inventory"
 	"github.com/jarsight/jarsight/internal/jslibs"
 	"github.com/jarsight/jarsight/internal/manifest"
+	"github.com/jarsight/jarsight/internal/rules"
 	"github.com/jarsight/jarsight/internal/secrets"
 	"github.com/jarsight/jarsight/internal/signing"
 	"github.com/jarsight/jarsight/internal/trackers"
@@ -117,6 +118,9 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 		res.Notices = append(res.Notices, vuln.Notice)
 	}
 
+	for i := range res.Findings {
+		res.Findings[i].Help = rules.DocURL(res.Findings[i].RuleID)
+	}
 	res.Warnings = dedupWarnings(res.Warnings)
 	res.Sort()
 	return res, nil

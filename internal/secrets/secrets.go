@@ -276,3 +276,29 @@ func (s *scanner) scanFiles() {
 		})
 	}
 }
+
+// RuleInfo describes a secret rule for documentation.
+type RuleInfo struct {
+	// ID is the rule ID of its findings, e.g. "JRS-SECRET-AWS-ACCESS-KEY-ID".
+	ID          string
+	Title       string
+	Severity    finding.Severity
+	Description string
+	References  []string
+	CWE         []string
+	// Imported is set for rules imported from gitleaks.
+	Imported bool
+}
+
+// Rules describes every secret rule, Jarsight's own first.
+func Rules() []RuleInfo {
+	rs := defaultRules().rules
+	out := make([]RuleInfo, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, RuleInfo{
+			ID: "JRS-SECRET-" + strings.ToUpper(r.ID), Title: r.Title, Severity: r.Severity,
+			Description: r.Description, References: r.References, CWE: r.CWE, Imported: r.imported,
+		})
+	}
+	return out
+}
