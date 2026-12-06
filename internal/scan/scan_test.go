@@ -20,7 +20,7 @@ import (
 )
 
 func TestRun(t *testing.T) {
-	res, err := Run(context.Background(), fixture.App(t), Options{Offline: true})
+	res, err := Run(context.Background(), []string{fixture.App(t)}, Options{Offline: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestRunOnline(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	res, err := Run(context.Background(), fixture.App(t), Options{Vuln: vuln.Options{BaseURL: srv.URL}})
+	res, err := Run(context.Background(), []string{fixture.App(t)}, Options{Vuln: vuln.Options{BaseURL: srv.URL}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestRunOnline(t *testing.T) {
 	}
 
 	srv.Close()
-	if _, err := Run(context.Background(), fixture.App(t), Options{Vuln: vuln.Options{BaseURL: srv.URL}}); err == nil ||
+	if _, err := Run(context.Background(), []string{fixture.App(t)}, Options{Vuln: vuln.Options{BaseURL: srv.URL}}); err == nil ||
 		!strings.Contains(err.Error(), "--offline") {
 		t.Errorf("err = %v, want a lookup error suggesting --offline", err)
 	}
@@ -105,7 +105,7 @@ func TestRunDegrades(t *testing.T) {
 		Add("classes.dex", []byte("broken")).
 		AddStored("lib/x86/libcrypto.so", []byte("OpenSSL 3.0.2 15 Mar 2022")).
 		WriteFile(t)
-	res, err := Run(context.Background(), path, Options{Offline: true})
+	res, err := Run(context.Background(), []string{path}, Options{Offline: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestRunNotAPK(t *testing.T) {
 	if err := os.WriteFile(p, []byte("hello"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Run(context.Background(), p, Options{Offline: true}); !errors.Is(err, apk.ErrNotAPK) {
+	if _, err := Run(context.Background(), []string{p}, Options{Offline: true}); !errors.Is(err, apk.ErrNotAPK) {
 		t.Errorf("err = %v, want ErrNotAPK", err)
 	}
 }

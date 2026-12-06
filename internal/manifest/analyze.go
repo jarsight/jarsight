@@ -80,6 +80,21 @@ func Analyze(pkg *apk.Package) (*Result, error) {
 	return res, nil
 }
 
+// Read decodes the package's manifest without checking it, e.g. to tell
+// a base APK from its splits. Resource references are left unresolved.
+func Read(pkg *apk.Package) (*Manifest, error) {
+	data, err := pkg.ReadFile(apk.ManifestPath)
+	if err != nil {
+		return nil, fmt.Errorf("read manifest: %w", err)
+	}
+	doc, err := axml.Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", apk.ManifestPath, err)
+	}
+	d := &decoder{}
+	return d.decode(doc)
+}
+
 type warnFunc func(path, format string, args ...any)
 
 // loadTable reads resources.arsc, or returns nil if it is missing or broken.

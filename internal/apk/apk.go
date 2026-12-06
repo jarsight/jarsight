@@ -103,7 +103,8 @@ type Package struct {
 	warnings []Warning
 
 	limits  Limits
-	file    *os.File
+	file    io.ReaderAt
+	closer  io.Closer // nil for packages read from memory
 	entries []*Entry
 	byName  map[string]*Entry
 	read    atomic.Int64
@@ -116,21 +117,33 @@ func Open(path string, limits Limits) (*Package, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := newPackage(f, path, limits)
+	info, err := f.Stat()
 	if err != nil {
 		_ = f.Close()
 		return nil, err
 	}
+	p, err := newPackage(f, info.Size(), path, limits)
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	p.closer = f
 	return p, nil
 }
 
-func newPackage(f *os.File, path string, limits Limits) (*Package, error) {
+// OpenBytes opens an APK held in memory, such as a split APK read from an
+// .apks or .xapk bundle. name is used as its Path in reports.
+func OpenBytes(name string, data []byte, limits Limits) (*Package, error) {
+	return newPackage(bytes.NewReader(data), int64(len(data)), name, limits)
+}
+
+func newPackage(f io.ReaderAt, fileSize int64, path string, limits Limits) (*Package, error) {
 	limits.MaxEntries = cmp.Or(limits.MaxEntries, DefaultLimits.MaxEntries)
 	limits.MaxEntrySize = cmp.Or(limits.MaxEntrySize, DefaultLimits.MaxEntrySize)
 	limits.MaxTotalRead = cmp.Or(limits.MaxTotalRead, DefaultLimits.MaxTotalRead)
 
 	h := sha256.New()
-	size, err := io.Copy(h, f)
+	size, err := io.Copy(h, io.NewSectionReader(f, 0, fileSize))
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
@@ -180,7 +193,10 @@ func newPackage(f *os.File, path string, limits Limits) (*Package, error) {
 
 // Close releases the underlying file.
 func (p *Package) Close() error {
-	return p.file.Close()
+	if p.closer == nil {
+		return nil
+	}
+	return p.closer.Close()
 }
 
 func (p *Package) warn(entry, msg string) {

@@ -102,7 +102,10 @@ type Application struct {
 
 // Manifest is the decoded AndroidManifest.xml.
 type Manifest struct {
-	Package     string
+	Package string
+	// Split is the split name ("config.arm64_v8a", "feature_x") of a split
+	// APK, empty for the base APK.
+	Split       string
 	VersionCode string
 	VersionName string
 	// MinSDK is android:minSdkVersion, or 1 (Android's default) if absent.
@@ -223,6 +226,9 @@ func (d *decoder) decode(doc *axml.Document) (*Manifest, error) {
 	m := &Manifest{Permissions: map[string]Permission{}}
 	if a, ok := root.AttrByName("", "package"); ok {
 		m.Package = a.Value.Str
+	}
+	if a, ok := root.AttrByName("", "split"); ok {
+		m.Split = a.Value.Str
 	}
 	m.VersionCode = d.strAttr(root, android.AttrVersionCode)
 	m.VersionName = d.strAttr(root, android.AttrVersionName)

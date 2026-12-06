@@ -43,8 +43,8 @@ func TestExecute(t *testing.T) {
 		{"help", []string{"--help"}, 0, "scan", ""},
 		{"scan help", []string{"scan", "--help"}, 0, "--exit-code", ""},
 		{"unknown command", []string{"bogus"}, 1, "", "unknown command"},
-		{"scan without target", []string{"scan"}, 1, "", "accepts 1 arg"},
-		{"scan two targets", []string{"scan", target, target}, 1, "", "accepts 1 arg"},
+		{"scan without target", []string{"scan"}, 1, "", "requires at least 1 arg"},
+		{"scan two invalid targets", []string{"scan", target, target}, 1, "", "not a valid APK"},
 		{"scan missing file", []string{"scan", filepath.Join(dir, "nope.apk")}, 1, "", "cannot read target"},
 		{"scan directory", []string{"scan", dir}, 1, "", "not a regular file"},
 		{"bad format", []string{"scan", "-f", "xml", target}, 1, "", "invalid --format"},
@@ -117,9 +117,9 @@ func TestScanFlagsValidate(t *testing.T) {
 				f.format, f.output, f.severity, f.exitCode, f.offline = "cyclonedx", "sbom.json", "high", 2, true
 			},
 			check: func(t *testing.T, c *scanConfig) {
-				want := scanConfig{Target: target, Format: FormatCycloneDX, Output: "sbom.json",
+				want := scanConfig{Targets: []string{target}, Format: FormatCycloneDX, Output: "sbom.json",
 					MinSeverity: finding.SeverityHigh, ExitCode: 2, Offline: true}
-				if c.Target != want.Target || c.Format != want.Format || c.Output != want.Output ||
+				if !slices.Equal(c.Targets, want.Targets) || c.Format != want.Format || c.Output != want.Output ||
 					c.ExitCode != want.ExitCode || c.Offline != want.Offline || c.MinSeverity != want.MinSeverity {
 					t.Errorf("config = %+v, want %+v", *c, want)
 				}

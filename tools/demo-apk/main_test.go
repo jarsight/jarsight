@@ -18,7 +18,7 @@ func TestDemoAPK(t *testing.T) {
 	if err := run(path); err != nil {
 		t.Fatal(err)
 	}
-	res, err := scan.Run(context.Background(), path, scan.Options{Offline: true})
+	res, err := scan.Run(context.Background(), []string{path}, scan.Options{Offline: true})
 	if err != nil {
 		t.Fatal(err)
 	}

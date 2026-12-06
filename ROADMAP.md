@@ -96,7 +96,9 @@ to the OWASP MASTG.
 
 ### More input formats
 
-Android App Bundles (AAB), and later iOS apps (IPA).
+Android App Bundles (AAB, whose manifest and resources are in protobuf
+format), and later iOS apps (IPA). Split APKs and `.apks` / `.xapk` /
+`.apkm` bundles are already supported.
 
 ### Dynamic analysis (`jarsight lab`)
 

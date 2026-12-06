@@ -93,6 +93,13 @@ func writeTarget(t *tableWriter, tg *finding.Target) {
 		}
 		t.printf("Package: %s\n", strings.Join(parts, " · "))
 	}
+	if len(tg.Splits) > 0 {
+		names := make([]string, len(tg.Splits))
+		for i, n := range tg.Splits {
+			names[i] = clean(n)
+		}
+		t.printf("Splits: %d (%s)\n", len(names), strings.Join(names, ", "))
+	}
 	if len(tg.Frameworks) > 0 {
 		names := make([]string, len(tg.Frameworks))
 		for i, f := range tg.Frameworks {

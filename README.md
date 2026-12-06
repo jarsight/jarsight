@@ -85,7 +85,18 @@ jarsight scan -f sarif -o jarsight.sarif app.apk         # GitHub code scanning
 jarsight scan -f cyclonedx -o sbom.cdx.json app.apk     # SBOM for Dependency-Track
 jarsight scan --offline app.apk                         # no network access at all
 jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH or CRITICAL
+jarsight scan base.apk split_config.arm64_v8a.apk       # base APK and its splits
+jarsight scan app.apks                                  # bundle: .apks (bundletool), .xapk, .apkm
 ```
+
+Apps installed from Google Play are usually split into a base APK and
+configuration splits (native libraries per ABI, languages, densities).
+Give them all to scan the whole app: pull them from a device with
+`adb shell pm path <package>` and `adb pull`, or pass the bundle file that
+holds them. Paths in the report then start with the APK's name, such as
+`split_config.arm64_v8a.apk!lib/arm64-v8a/libcrypto.so`. Manifest and
+signature checks run on the base APK; a split signed with a different
+certificate gets a warning.
 
 | Flag | Meaning |
 |---|---|

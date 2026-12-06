@@ -40,7 +40,7 @@ type scanFlags struct {
 
 // scanConfig is the validated configuration of a scan.
 type scanConfig struct {
-	Target      string
+	Targets     []string
 	Format      string
 	Output      string           // empty means stdout
 	MinSeverity finding.Severity // report findings at or above this level
@@ -58,16 +58,23 @@ type scanConfig struct {
 func newScanCommand(info BuildInfo) *cobra.Command {
 	var f scanFlags
 	cmd := &cobra.Command{
-		Use:   "scan [flags] <app.apk>",
+		Use:   "scan [flags] <app.apk> [split.apk...]",
 		Short: "Statically analyze a mobile application package",
+		Long: `Statically analyze an Android app.
+
+The app can be one APK, a base APK followed by its split APKs (as pulled
+from a device with "adb shell pm path"), or a bundle file holding them
+(.apks from bundletool, .xapk, .apkm).`,
 		Example: `  jarsight scan app.apk
+  jarsight scan base.apk split_config.arm64_v8a.apk split_config.en.apk
+  jarsight scan app.xapk
   jarsight scan --format sarif --output results.sarif app.apk
   jarsight scan --severity high --exit-code 1 app.apk
   jarsight scan --offline --format cyclonedx app.apk
   jarsight scan --ignore-rule JRS-MANIFEST-006,CVE-2021-0341 app.apk`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := f.validate(args[0])
+			cfg, err := f.validate(args...)
 			if err != nil {
 				return err
 			}
@@ -107,7 +114,7 @@ func severityChoices() string {
 	return strings.Join(names, ", ")
 }
 
-func (f *scanFlags) validate(target string) (*scanConfig, error) {
+func (f *scanFlags) validate(targets ...string) (*scanConfig, error) {
 	format := strings.ToLower(strings.TrimSpace(f.format))
 	if !slices.Contains(supportedFormats, format) {
 		return nil, fmt.Errorf("invalid --format %q (valid: %s)", f.format, strings.Join(supportedFormats, ", "))
@@ -132,16 +139,18 @@ func (f *scanFlags) validate(target string) (*scanConfig, error) {
 		output = ""
 	}
 
-	info, err := os.Stat(target)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read target: %w", err)
-	}
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("target %q is not a regular file", target)
+	for _, target := range targets {
+		info, err := os.Stat(target)
+		if err != nil {
+			return nil, fmt.Errorf("cannot read target: %w", err)
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("target %q is not a regular file", target)
+		}
 	}
 
 	return &scanConfig{
-		Target:      target,
+		Targets:     targets,
 		Format:      format,
 		Output:      output,
 		MinSeverity: minSeverity,
@@ -168,9 +177,9 @@ func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
 			UserAgent: "jarsight/" + info.Version,
 		},
 	}
-	res, err := scan.Run(cmd.Context(), cfg.Target, opts)
+	res, err := scan.Run(cmd.Context(), cfg.Targets, opts)
 	if err != nil {
-		return fmt.Errorf("scan %s: %w", cfg.Target, err)
+		return fmt.Errorf("scan %s: %w", strings.Join(cfg.Targets, " "), err)
 	}
 
 	if len(cfg.IgnoreRules) > 0 {

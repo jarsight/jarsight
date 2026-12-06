@@ -16,6 +16,10 @@ versions may contain breaking changes).
   any network origin (`JRS-CORDOVA-002`), any intent URL (`JRS-CORDOVA-003`),
   `file://` mode (`JRS-CORDOVA-004`) and cleartext navigation
   (`JRS-CORDOVA-005`).
+- Scan a base APK together with its split APKs
+  (`jarsight scan base.apk split_config.arm64_v8a.apk ...`), or a bundle file
+  holding them (`.apks` from bundletool, `.xapk`, `.apkm`). Results are
+  merged; paths from splits start with the split's name (`target.splits`).
 - APK signatures (v1, v2, v3, v3.1) are read and reported: schemes and each
   signer's certificate, with its SHA-256 fingerprint (`target.signing`), and
   checked for a debug certificate (`JRS-SIGN-001`), v1-only signing

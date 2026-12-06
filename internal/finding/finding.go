@@ -127,6 +127,10 @@ type Target struct {
 	// or what an embedded SDK brings (e.g. React Native inside the Jitsi
 	// Meet SDK). Empty when none is recognized.
 	Frameworks []Framework `json:"frameworks,omitempty"`
+	// Splits are the split APKs scanned with the base APK, by file name or
+	// by entry name inside a bundle. Paths in findings and evidence from a
+	// split start with its name and "!".
+	Splits []string `json:"splits,omitempty"`
 	// Signing describes the package's signatures, nil if none was read.
 	Signing *Signing `json:"signing,omitempty"`
 }

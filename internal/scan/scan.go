@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/jarsight/jarsight/internal/apk"
@@ -32,22 +33,80 @@ type Options struct {
 	Vuln vuln.Options
 }
 
-// Run scans the APK at path. It fails if the file cannot be opened as an
-// APK or if the vulnerability lookup fails; problems met by the static
-// analyzers become warnings, so that one broken or hostile file does not
-// hide the rest of the results.
-func Run(ctx context.Context, path string, opts Options) (*finding.Result, error) {
-	pkg, err := apk.Open(path, opts.Limits)
+// Run scans an app: one APK, a base APK and its split APKs, or a bundle
+// file (.apks, .xapk, .apkm...) holding them. It fails if the files cannot
+// be opened or do not form one app, or if the vulnerability lookup fails;
+// problems met by the static analyzers become warnings, so that one broken
+// or hostile file does not hide the rest of the results.
+func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, error) {
+	a, err := load(paths, opts.Limits)
 	if err != nil {
 		return nil, err
 	}
-	defer pkg.Close()
+	defer a.close()
 
 	res := &finding.Result{
-		Target:     finding.Target{Path: path, SHA256: pkg.SHA256, Size: pkg.Size},
 		Components: []finding.Component{},
 		Findings:   []finding.Finding{},
 	}
+	t := &res.Target
+	if a.file != nil {
+		t.Path, t.SHA256, t.Size = paths[0], a.file.SHA256, a.file.Size
+	} else {
+		t.Path, t.SHA256, t.Size = a.base.pkg.Path, a.base.pkg.SHA256, a.base.pkg.Size
+	}
+	multi := len(a.splits) > 0
+	prefix := func(in *input) string {
+		if !multi {
+			return ""
+		}
+		return in.name + "!"
+	}
+
+	usedRetire := false
+	for _, in := range a.inputs() {
+		part, retire := analyze(in, in == a.base)
+		usedRetire = usedRetire || retire
+		merge(res, part, prefix(in), in == a.base)
+		if in != a.base {
+			t.Splits = append(t.Splits, in.name)
+		}
+	}
+	for _, c := range a.containers {
+		for _, w := range c.Warnings() {
+			res.Warnings = append(res.Warnings, finding.Warning{Path: w.Entry, Message: w.Message})
+		}
+	}
+	res.Components = mergeComponents(res.Components)
+
+	res.Notices = []string{trackers.Attribution()}
+	if usedRetire {
+		res.Notices = append(res.Notices, jslibs.Attribution())
+	}
+
+	if opts.Offline {
+		res.Warnings = append(res.Warnings, finding.Warning{Message: "online vulnerability lookup skipped (--offline); only JavaScript libraries were checked, with built-in data"})
+	} else {
+		vulns, err := vuln.Lookup(ctx, res.Components, opts.Vuln)
+		if err != nil {
+			return nil, fmt.Errorf("vulnerability lookup failed (use --offline to scan without it): %w", err)
+		}
+		res.Findings = append(res.Findings, vulns...)
+		res.Notices = append(res.Notices, vuln.Notice)
+	}
+
+	res.Warnings = dedupWarnings(res.Warnings)
+	res.Sort()
+	return res, nil
+}
+
+// analyze runs the analyzers on one APK. The manifest, signature and
+// Cordova checks run on the base APK only: a split has a minimal manifest
+// of its own and must be signed like the base. It returns whether
+// Retire.js data was used.
+func analyze(in *input, base bool) (*finding.Result, bool) {
+	pkg := in.pkg
+	res := &finding.Result{}
 	var (
 		mu sync.Mutex
 		wg sync.WaitGroup
@@ -72,34 +131,43 @@ func Run(ctx context.Context, path string, opts Options) (*finding.Result, error
 		})
 	}
 
-	analyzer("manifest", func() func() {
-		m, err := manifest.Analyze(pkg)
-		return func() {
-			if err != nil {
-				res.Warnings = append(res.Warnings, finding.Warning{Path: apk.ManifestPath, Message: fmt.Sprintf("manifest checks skipped: %v", err)})
-				return
+	if base {
+		analyzer("manifest", func() func() {
+			m, err := manifest.Analyze(pkg)
+			return func() {
+				if err != nil {
+					res.Warnings = append(res.Warnings, finding.Warning{Path: apk.ManifestPath, Message: fmt.Sprintf("manifest checks skipped: %v", err)})
+					return
+				}
+				t := &res.Target
+				t.PackageName, t.VersionName, t.VersionCode = m.Manifest.Package, m.Manifest.VersionName, m.Manifest.VersionCode
+				t.MinSDK, t.TargetSDK = m.Manifest.MinSDK, m.Manifest.TargetSDK
+				res.Findings = append(res.Findings, m.Findings...)
+				res.Warnings = append(res.Warnings, m.Warnings...)
 			}
-			t := &res.Target
-			t.PackageName, t.VersionName, t.VersionCode = m.Manifest.Package, m.Manifest.VersionName, m.Manifest.VersionCode
-			t.MinSDK, t.TargetSDK = m.Manifest.MinSDK, m.Manifest.TargetSDK
-			res.Findings = append(res.Findings, m.Findings...)
-			res.Warnings = append(res.Warnings, m.Warnings...)
-		}
-	})
-	analyzer("framework", func() func() {
-		fw := framework.Analyze(pkg)
-		return func() {
-			res.Target.Frameworks = fw.Frameworks
-			res.Findings = append(res.Findings, fw.Findings...)
-			res.Warnings = append(res.Warnings, fw.Warnings...)
-		}
-	})
+		})
+		analyzer("framework", func() func() {
+			fw := framework.Analyze(pkg)
+			return func() {
+				res.Target.Frameworks = fw.Frameworks
+				res.Findings = append(res.Findings, fw.Findings...)
+				res.Warnings = append(res.Warnings, fw.Warnings...)
+			}
+		})
+	} else {
+		analyzer("framework", func() func() {
+			fw := framework.Detect(pkg)
+			return func() { res.Target.Frameworks = fw }
+		})
+	}
 	analyzer("signing", func() func() {
 		sig := signing.Analyze(pkg)
 		return func() {
 			res.Target.Signing = sig.Signing
-			res.Findings = append(res.Findings, sig.Findings...)
-			res.Warnings = append(res.Warnings, sig.Warnings...)
+			if base {
+				res.Findings = append(res.Findings, sig.Findings...)
+				res.Warnings = append(res.Warnings, sig.Warnings...)
+			}
 		}
 	})
 	analyzer("inventory", func() func() {
@@ -141,25 +209,86 @@ func Run(ctx context.Context, path string, opts Options) (*finding.Result, error
 	for _, w := range pkg.Warnings() {
 		res.Warnings = append(res.Warnings, finding.Warning{Path: w.Entry, Message: w.Message})
 	}
-	res.Notices = []string{trackers.Attribution()}
-	if usedRetire {
-		res.Notices = append(res.Notices, jslibs.Attribution())
-	}
+	return res, usedRetire
+}
 
-	if opts.Offline {
-		res.Warnings = append(res.Warnings, finding.Warning{Message: "online vulnerability lookup skipped (--offline); only JavaScript libraries were checked, with built-in data"})
-	} else {
-		vulns, err := vuln.Lookup(ctx, res.Components, opts.Vuln)
-		if err != nil {
-			return nil, fmt.Errorf("vulnerability lookup failed (use --offline to scan without it): %w", err)
+// merge adds the results of one APK to res. With several APKs, paths are
+// prefixed with the APK's name ("split_config.arm64_v8a.apk!lib/...").
+func merge(res, part *finding.Result, prefix string, base bool) {
+	at := func(p string) string {
+		if prefix == "" || p == "" {
+			return p
 		}
-		res.Findings = append(res.Findings, vulns...)
-		res.Notices = append(res.Notices, vuln.Notice)
+		return prefix + p
+	}
+	for _, f := range part.Findings {
+		f.Location.Path = at(f.Location.Path)
+		res.Findings = append(res.Findings, f)
+	}
+	for _, w := range part.Warnings {
+		w.Path = at(w.Path)
+		res.Warnings = append(res.Warnings, w)
+	}
+	for _, c := range part.Components {
+		ev := make([]finding.Evidence, len(c.Evidence))
+		for i, e := range c.Evidence {
+			e.Path = at(e.Path)
+			ev[i] = e
+		}
+		c.Evidence = ev
+		res.Components = append(res.Components, c)
 	}
 
-	res.Warnings = dedupWarnings(res.Warnings)
-	res.Sort()
-	return res, nil
+	t, pt := &res.Target, &part.Target
+	if pt.PackageName != "" {
+		t.PackageName, t.VersionName, t.VersionCode = pt.PackageName, pt.VersionName, pt.VersionCode
+		t.MinSDK, t.TargetSDK = pt.MinSDK, pt.TargetSDK
+	}
+	for _, fw := range pt.Frameworks {
+		if !slices.ContainsFunc(t.Frameworks, func(x finding.Framework) bool { return x.Name == fw.Name }) {
+			fw.Evidence = at(fw.Evidence)
+			t.Frameworks = append(t.Frameworks, fw)
+		}
+	}
+	switch {
+	case base:
+		t.Signing = pt.Signing
+	case !sameSigners(t.Signing, pt.Signing):
+		res.Warnings = append(res.Warnings, finding.Warning{Path: strings.TrimSuffix(prefix, "!"),
+			Message: "split APK not signed with the base APK's certificates; Android refuses to install such a set"})
+	}
+}
+
+func sameSigners(a, b *finding.Signing) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	fp := func(s *finding.Signing) []string {
+		var out []string
+		for _, c := range s.Certificates {
+			out = append(out, c.SHA256)
+		}
+		slices.Sort(out)
+		return out
+	}
+	return slices.Equal(fp(a), fp(b))
+}
+
+// mergeComponents joins components found in several APKs, keeping all
+// their evidence, in first-seen order.
+func mergeComponents(cs []finding.Component) []finding.Component {
+	out := cs[:0]
+	index := map[string]int{}
+	for _, c := range cs {
+		key := string(c.Type) + "\x00" + c.Group + "\x00" + c.Name + "\x00" + c.Version
+		if i, ok := index[key]; ok {
+			out[i].Evidence = append(out[i].Evidence, c.Evidence...)
+			continue
+		}
+		index[key] = len(out)
+		out = append(out, c)
+	}
+	return out
 }
 
 // dedupWarnings drops repeated warnings (several analyzers read the same
