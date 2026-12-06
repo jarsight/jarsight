@@ -7,7 +7,31 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+### Added
+
+- Android App Bundles (`.aab`): the base module and any feature or asset
+  pack modules are scanned with the same checks as an APK, with paths in the
+  bundle in the report (`base/dex/classes.dex`). The upload key's
+  certificate is shown; the APK signature checks do not apply, since Google
+  Play re-signs the APKs it delivers. The Maven dependencies the bundle
+  declares for Google Play are listed with exact versions (evidence method
+  `bundle-dependencies`).
+- `--mapping`: the build's R8/ProGuard mapping file, to recognize renamed
+  classes in obfuscated apps (libraries recognized by their packages, and
+  trackers). The mapping must have the R8 map ID recorded in the app's code;
+  one of another build is refused. App bundles carry their own mapping,
+  used automatically.
+- Reports say what was scanned (`target.format`: `apk` or `aab`), the other
+  modules of a bundle (`target.modules`) and the mapping used
+  (`target.mapping`). CycloneDX adds `jarsight:android:packageFormat`,
+  `mappingId` and `mappingVerified` properties.
+
 ### Fixed
+
+- Reports are identical from one run to the next. When the same secret was
+  in several resources, the one reported could change between runs (resource
+  strings were read in random order), which made SARIF uploads and report
+  diffs noisy.
 
 - `THIRD_PARTY_NOTICES.md` includes the license of Go itself, whose runtime
   and standard library are in every binary, and the container image ships

@@ -25,6 +25,9 @@ access with `--offline`, and only data and code under permissive licenses
   certificate, v1-only (Janus), weak key, weak digest and expired certificate
   checks.
 - Split APKs and `.apks` / `.xapk` / `.apkm` bundles.
+- Android App Bundles (`.aab`), including the dependency list and R8 mapping
+  they carry for Google Play.
+- R8/ProGuard mapping files (`--mapping`), checked against the app's build.
 - Libraries without a version string, recognized by their packages.
 - More manifest checks (test builds, task hijacking, scoped storage, unverified
   web links) and the requested permissions.
@@ -65,9 +68,8 @@ CVE-2025-59489.
 
 ### More input formats
 
-Android App Bundles (AAB, whose manifest and resources are in protobuf
-format), and later iOS apps (IPA). Split APKs and `.apks` / `.xapk` /
-`.apkm` bundles are already supported.
+iOS apps (IPA). APKs, split APKs, `.apks` / `.xapk` / `.apkm` bundles and
+Android App Bundles (AAB) are already supported.
 
 ### Dynamic analysis (`jarsight lab`)
 

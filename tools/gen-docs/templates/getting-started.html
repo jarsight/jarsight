@@ -25,8 +25,10 @@ make build
         HIGH ones:</p>
       <pre><code>jarsight scan --severity high app.apk</code></pre>
       <p>Jarsight works on the release APK itself, after minification, so it sees what your build really ships, not
-        only what Gradle declared. It also scans split APKs and <code>.apks</code>, <code>.xapk</code> and
-        <code>.apkm</code> bundles: see <a href="/docs/usage/#splits">Usage</a>.</p>
+        only what Gradle declared. It also scans Android App Bundles (<code>.aab</code>), split APKs and
+        <code>.apks</code>, <code>.xapk</code> and <code>.apkm</code> bundles: see <a href="/docs/usage/#splits">Usage</a>.
+        For obfuscated release builds, pass the build's R8 mapping with <code>--mapping</code>
+        (<a href="/docs/usage/#mapping">details</a>).</p>
 
       <h2 id="ci">Add it to CI</h2>
       <p>On GitHub, the <a href="https://github.com/marketplace/actions/jarsight-apk-scan">Jarsight APK scan action</a>

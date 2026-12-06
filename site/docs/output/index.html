@@ -60,9 +60,9 @@
         <thead><tr><th>Field</th><th>Content</th></tr></thead>
         <tbody>
           <tr><td><code>tool</code></td><td>Name and version of Jarsight.</td></tr>
-          <tr><td><code>target</code></td><td>The app: path, SHA-256, size, package name, versions, SDK levels, splits, frameworks, permissions and signature.</td></tr>
+          <tr><td><code>target</code></td><td>The app: path, SHA-256, size, <code>format</code> (<code>apk</code> or <code>aab</code>), package name, versions, SDK levels, splits or bundle modules, frameworks, permissions, signature, and the R8 <code>mapping</code> used, if any (its ID and whether it was verified against the app).</td></tr>
           <tr><td><code>components</code></td><td>Detected libraries, with version, Package URL, CPE when known, and where each was found (<code>evidence</code>).</td></tr>
-          <tr><td><code>findings</code></td><td>Each finding: <code>ruleId</code>, <code>category</code>, <code>severity</code>, <code>title</code>, <code>description</code>, <code>location</code> (<code>path</code> inside the APK, <code>detail</code>), <code>evidence</code>, <code>references</code>, <code>help</code> (its documentation), <code>cwe</code>, and <code>vulnerability</code> for vulnerabilities.</td></tr>
+          <tr><td><code>findings</code></td><td>Each finding: <code>ruleId</code>, <code>category</code>, <code>severity</code>, <code>title</code>, <code>description</code>, <code>location</code> (<code>path</code> inside the APK or bundle, <code>detail</code>), <code>evidence</code>, <code>references</code>, <code>help</code> (its documentation), <code>cwe</code>, and <code>vulnerability</code> for vulnerabilities.</td></tr>
           <tr><td><code>warnings</code></td><td>Parts of the app that could not be analyzed, and why.</td></tr>
           <tr><td><code>notices</code></td><td>Attributions the data licenses require; keep them when you republish results.</td></tr>
         </tbody>

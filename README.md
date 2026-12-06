@@ -87,6 +87,8 @@ jarsight scan --offline app.apk                         # no network access at a
 jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH or CRITICAL
 jarsight scan base.apk split_config.arm64_v8a.apk       # base APK and its splits
 jarsight scan app.apks                                  # bundle: .apks (bundletool), .xapk, .apkm
+jarsight scan app-release.aab                           # Android App Bundle, as uploaded to Google Play
+jarsight scan --mapping mapping.txt app-release.apk     # obfuscated build with its R8 mapping
 ```
 
 Apps installed from Google Play are usually split into a base APK and
@@ -97,6 +99,49 @@ holds them. Paths in the report then start with the APK's name, such as
 `split_config.arm64_v8a.apk!lib/arm64-v8a/libcrypto.so`. Manifest and
 signature checks run on the base APK; a split signed with a different
 certificate gets a warning.
+
+### Android App Bundles (AAB)
+
+An `.aab` is what a build uploads to Google Play, which turns it into the
+APKs users install. Jarsight scans it directly, with the same checks as an
+APK: the base module and any dynamic feature or asset pack modules. Paths in
+the report are paths in the bundle, such as `base/dex/classes.dex` or
+`base/manifest/AndroidManifest.xml`.
+
+What differs from an APK:
+
+- The bundle's signature belongs to the upload key. Google Play re-signs the
+  APKs it delivers with the app signing key, so the APK signature checks
+  (`JRS-SIGN-*`) are not run; the upload certificate is still shown.
+- The Android Gradle plugin stores two files in the bundle for Google Play,
+  and Jarsight uses both when they are there:
+  - the list of Maven libraries resolved for the build, with exact versions
+    (`BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb`).
+    These components carry the evidence method `bundle-dependencies`. They
+    are what the build declared: R8 may have removed some or all of a
+    library's code from the app;
+  - the R8 mapping (`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`),
+    used as described below.
+
+### Obfuscated apps (R8 mapping)
+
+Release builds are usually shrunk and obfuscated by R8, which renames
+classes (`okhttp3.OkHttpClient` becomes `a.b`). Renamed classes cannot be
+matched against library packages or tracker signatures. The build writes the
+renaming to a mapping file (`app/build/outputs/mapping/release/mapping.txt`);
+give it with `--mapping` and Jarsight matches classes under their original
+names. App bundles carry their own mapping, used automatically.
+
+R8 records an ID of the mapping in the DEX files it produces. Jarsight checks
+that the mapping has the same ID as the app: a mapping file of another build
+is refused with an error (a bundle's own mapping of another build is ignored,
+with a warning), and when the ID cannot be checked (ProGuard, old R8
+versions) the mapping is used with a warning. The report says which mapping
+was used and whether it was verified (`target.mapping` in JSON).
+
+The mapping only changes class names: libraries already found by their
+`META-INF/*.version` files or version strings are found with or without it.
+It helps with the libraries recognized by their packages and with trackers.
 
 | Flag | Meaning |
 |---|---|
@@ -272,7 +317,8 @@ packages of their classes, with the rules in
 [`data/library-packages.json`](data/library-packages.json), and lists them in
 the SBOM without a version. Without a version they cannot be checked for
 vulnerabilities, but they show what the app contains. Apps that obfuscate
-package names (R8's `-repackageclasses`) are not covered.
+package names (R8's `-repackageclasses`) are covered only when their mapping
+is given (see [Obfuscated apps](#obfuscated-apps-r8-mapping)).
 
 ### Hybrid apps (Cordova, Capacitor, Ionic...)
 
@@ -353,16 +399,20 @@ sends.
 
 Jarsight is a static analyzer. In particular:
 
-- Obfuscated or relocated code (e.g. a tracker SDK renamed by R8) may not be
-  recognized, and many libraries (jsoup, Glide, RxJava, Guava, recent
-  Firebase SDKs...) carry no version string at all, so they are not listed.
+- Obfuscated or relocated code (e.g. a tracker SDK renamed by R8) is not
+  recognized without the build's mapping file, which only the developer has
+  (app bundles include it). Many libraries (jsoup, Glide, RxJava, Guava,
+  recent Firebase SDKs...) carry no version string at all, so they are
+  listed without a version or not at all.
   In tests with open source apps, Jarsight found about two thirds of the
   libraries they declare. An empty result is not proof of absence.
 - Only the DEX files Android loads (`classes*.dex`) are analyzed; code
   loaded at runtime from assets or the network is not.
 - Native libraries are inventoried but not looked up in OSV; their CPE lets
   SBOM tools match them against the NVD.
-- Android App Bundles (AAB) and iOS apps (IPA) are not supported yet.
+- iOS apps (IPA) are not supported yet.
+- In app bundles, only the bundle itself is analyzed: the APKs Google Play
+  generates from it (and signs with its own key) may differ slightly.
 
 ## Responsible use
 
@@ -406,7 +456,7 @@ Retire.js or gitleaks while scanning.
 ## Roadmap
 
 Planned checks and integrations (OWASP MASVS identifiers, the libraries of
-Flutter and React Native apps, AAB and IPA files, DefectDojo...) are listed in
+Flutter and React Native apps, IPA files, DefectDojo...) are listed in
 [ROADMAP.md](ROADMAP.md).
 
 ## Contributing

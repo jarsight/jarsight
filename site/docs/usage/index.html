@@ -44,9 +44,10 @@
       <p class="lead">Jarsight has two commands: <code>jarsight scan</code> analyzes an app, and
         <code>jarsight version</code> prints the version, commit and build date.</p>
       <h2 id="scan">jarsight scan</h2>
-      <pre><code>jarsight scan [flags] &lt;app.apk&gt; [split.apk...]</code></pre>
-      <p>The app can be one APK, a base APK followed by its split APKs, or a bundle file that holds them:
-        <code>.apks</code> (bundletool), <code>.xapk</code> or <code>.apkm</code>.</p>
+      <pre><code>jarsight scan [flags] &lt;app.apk|app.aab&gt; [split.apk...]</code></pre>
+      <p>The app can be one APK, a base APK followed by its split APKs, a file that holds them
+        (<code>.apks</code> from bundletool, <code>.xapk</code> or <code>.apkm</code>), or an Android App Bundle
+        (<code>.aab</code>).</p>
       <pre><code>jarsight scan app.apk                                   # table on the terminal
 jarsight scan -f json -o report.json app.apk            # full machine-readable report
 jarsight scan -f sarif -o jarsight.sarif app.apk        # GitHub code scanning
@@ -55,7 +56,9 @@ jarsight scan --offline app.apk                         # no network access at a
 jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH or CRITICAL
 jarsight scan --ignore-rule JRS-MANIFEST-006 app.apk    # leave out a reviewed rule
 jarsight scan base.apk split_config.arm64_v8a.apk       # base APK and its splits
-jarsight scan app.apks                                  # bundle file</code></pre>
+jarsight scan app.apks                                  # bundle file
+jarsight scan app-release.aab                           # Android App Bundle
+jarsight scan --mapping mapping.txt app-release.apk     # obfuscated build with its R8 mapping</code></pre>
       <h2 id="flags">Flags</h2>
       <table>
         <thead><tr><th>Flag</th><th>Value</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -64,6 +67,7 @@ jarsight scan app.apks                                  # bundle file</code></pr
           <tr id="flag-format"><td><code>-f, --format</code></td><td>string</td><td><code>table</code></td><td>output format (table, json, sarif, cyclonedx)</td></tr>
           <tr id="flag-ignore-rule"><td><code>--ignore-rule</code></td><td>stringSlice</td><td></td><td>leave out findings of these rule, advisory or CVE IDs, once reviewed and accepted (repeatable or comma-separated)</td></tr>
           <tr id="flag-list-components"><td><code>--list-components</code></td><td></td><td></td><td>table format: list every detected component, not just how many there are</td></tr>
+          <tr id="flag-mapping"><td><code>--mapping</code></td><td>string</td><td></td><td>the build&#39;s R8/ProGuard mapping file (mapping.txt), to recognize classes renamed by obfuscation; it must belong to the same build</td></tr>
           <tr id="flag-offline"><td><code>--offline</code></td><td></td><td></td><td>do not make any network requests (skips the online vulnerability lookup)</td></tr>
           <tr id="flag-output"><td><code>-o, --output</code></td><td>string</td><td></td><td>write the report to this file instead of stdout</td></tr>
           <tr id="flag-severity"><td><code>-s, --severity</code></td><td>string</td><td><code>UNKNOWN</code></td><td>minimum severity to report: findings at this level or above are shown (UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL)</td></tr>
@@ -86,6 +90,32 @@ jarsight scan app.apks                                  # bundle file</code></pr
         report then start with the APK's name, such as
         <code>split_config.arm64_v8a.apk!lib/arm64-v8a/libcrypto.so</code>. Manifest and signature checks run on the
         base APK.</p>
+      <h3 id="aab">Android App Bundles (AAB)</h3>
+      <p>An <code>.aab</code> is what a build uploads to Google Play, which turns it into the APKs users install.
+        Jarsight scans the bundle directly with the same checks as an APK: the base module and any dynamic feature or
+        asset pack modules. Paths in the report are paths in the bundle, such as <code>base/dex/classes.dex</code>.
+        What differs from an APK:</p>
+      <ul>
+        <li>The bundle is signed with the upload key; Google Play re-signs the APKs it delivers with the app signing key.
+          The upload certificate is shown, and the APK signature checks (<code>JRS-SIGN-*</code>) are not run.</li>
+        <li>The Android Gradle plugin stores the Maven libraries resolved for the build, with exact versions, for Google
+          Play. Jarsight lists them with the evidence method <code>bundle-dependencies</code>. They are what the build
+          declared: R8 may have removed some or all of a library's code.</li>
+        <li>The bundle carries the build's R8 mapping, used as described below.</li>
+      </ul>
+      <h3 id="mapping">Obfuscated apps: the R8 mapping</h3>
+      <p>Release builds are usually shrunk and obfuscated by R8, which renames classes (<code>okhttp3.OkHttpClient</code>
+        becomes <code>a.b</code>), so libraries recognized by their packages and tracker SDKs can go unnoticed. The build
+        writes the renaming to <code>app/build/outputs/mapping/release/mapping.txt</code>. Give it with
+        <code>--mapping</code> and Jarsight matches classes under their original names:</p>
+      <pre><code>jarsight scan --mapping app/build/outputs/mapping/release/mapping.txt app-release.apk</code></pre>
+      <p>R8 records an ID of the mapping in the DEX files it writes, and Jarsight checks that the mapping has the same
+        one. A mapping file of another build is refused with an error, since it would give classes wrong names. When the
+        ID cannot be checked (ProGuard, old R8 versions), the mapping is used with a warning. The report shows which
+        mapping was used and whether it was verified. App bundles carry their own mapping, used automatically
+        (<code>--mapping</code> takes precedence); a bundle mapping of another build is ignored with a warning.</p>
+      <p>The mapping only changes class names. Libraries found by their <code>META-INF/*.version</code> files or
+        version strings are found with or without it.</p>
       <h2 id="exit-codes">Exit codes</h2>
       <table>
         <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
