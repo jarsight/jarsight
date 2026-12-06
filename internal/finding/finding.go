@@ -244,3 +244,24 @@ func (r *Result) Sort() {
 		)
 	})
 }
+
+// DropUnversioned removes the components without a version whose type,
+// group and name also appear with a version: the versioned detection is
+// more precise. The order is kept.
+func DropUnversioned(cs []Component) []Component {
+	type key struct{ typ, group, name string }
+	versioned := map[key]bool{}
+	for _, c := range cs {
+		if c.Version != "" {
+			versioned[key{string(c.Type), c.Group, c.Name}] = true
+		}
+	}
+	out := cs[:0]
+	for _, c := range cs {
+		if c.Version == "" && versioned[key{string(c.Type), c.Group, c.Name}] {
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
+}

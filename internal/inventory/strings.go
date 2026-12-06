@@ -17,7 +17,11 @@ const minNativeString = 4
 
 // dexStrings applies the DEX rules to the string tables of the DEX files
 // Android loads.
-func (c *collector) dexStrings(rules []*rule) {
+// It also counts the classes of the libraries recognized by their
+// packages, to read each DEX file only once.
+func (c *collector) dexStrings(rules []*rule, packages *packageMatcher) {
+	pc := newPackageCounter(packages)
+	defer pc.add(c)
 	for _, e := range c.pkg.DEXFiles() {
 		data, err := e.Read()
 		if err != nil {
@@ -37,6 +41,16 @@ func (c *collector) dexStrings(rules []*rule) {
 			c.warn(e.Name, "%d damaged strings in DEX string table", damaged)
 		}
 		c.addMatches(m, e.Name, finding.ComponentLibrary, MethodDEXString)
+
+		damaged, err = dex.Classes(data, func(desc []byte) bool {
+			pc.feed(desc, e.Name)
+			return true
+		})
+		if err != nil {
+			c.warn(e.Name, "cannot read DEX class list: %v", err)
+		} else if damaged > 0 {
+			c.warn(e.Name, "%d class definitions with invalid indexes skipped", damaged)
+		}
 	}
 }
 

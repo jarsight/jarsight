@@ -24,6 +24,8 @@ access with `--offline`, and only data and code under permissive licenses
 - APK signature: schemes and signer certificates in every report; debug
   certificate, v1-only (Janus), weak key, weak digest and expired certificate
   checks.
+- Split APKs and `.apks` / `.xapk` / `.apkm` bundles.
+- Libraries without a version string, recognized by their packages.
 
 ## Next
 
@@ -53,13 +55,6 @@ release, rather than linking gitleaks as a library:
 The checks of `checksec` on every `.so` file: stack protector, NX,
 RELRO, fortified functions. Go's standard library reads ELF files, so no
 new dependency is needed.
-
-### Libraries without a version string
-
-Many libraries leave no version in the APK (jsoup, Glide, RxJava, Guava,
-EventBus...). Recognize them by their package and class names, as the
-tracker signatures do, and list them in the SBOM without a version, or with
-a version range inferred from the classes present.
 
 ### Cleartext URLs
 

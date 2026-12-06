@@ -215,6 +215,14 @@ the evidence of where it was found and with what confidence. Every detection
 rule in [`data/libraries.json`](data/libraries.json) records the real
 artifact it was verified against.
 
+Many libraries leave no version string in the APK (Glide, Gson, jsoup,
+Guava, RxJava, Retrofit...). Jarsight recognizes about 50 of them by the Java
+packages of their classes, with the rules in
+[`data/library-packages.json`](data/library-packages.json), and lists them in
+the SBOM without a version. Without a version they cannot be checked for
+vulnerabilities, but they show what the app contains. Apps that obfuscate
+package names (R8's `-repackageclasses`) are not covered.
+
 ### Hybrid apps (Cordova, Capacitor, Ionic...)
 
 Apps built with web technologies keep most of their code as JavaScript files

@@ -37,3 +37,9 @@ var TweaselTrackers []byte
 //
 //go:embed retire-jslibs.json
 var RetireJSLibs []byte
+
+// LibraryPackages holds library-packages.json: libraries recognized by the
+// Java packages of their classes, for those that leave no version string.
+//
+//go:embed library-packages.json
+var LibraryPackages []byte

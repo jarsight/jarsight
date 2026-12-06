@@ -80,9 +80,9 @@ func Collect(pkg *apk.Package) *Result {
 	rules := defaultRules()
 	c.metaInfVersions()
 	c.rootProperties()
-	c.dexStrings(rules.dex)
+	c.dexStrings(rules.dex, defaultPackageRules())
 	c.nativeStrings(rules.native)
-	return &Result{Components: merge(c.comps), Warnings: c.warnings}
+	return &Result{Components: finding.DropUnversioned(merge(c.comps)), Warnings: c.warnings}
 }
 
 // merge combines components with the same coordinates and version,

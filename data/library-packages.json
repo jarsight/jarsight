@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "about": "Libraries recognized by the Java packages of their classes in DEX files, for libraries that leave no version string in the APK. Each class counts for the most specific package that matches it; a library is reported, without a version, when at least minClasses (default 3) of its classes are present, and only if no other rule found it with a version. Shrinkers such as R8 may rename packages, so apps that obfuscate them are not covered. When several artifacts share a package, map it to the one that is always present with the others (e.g. okhttp for okhttp3.*), or leave it out: LeakCanary's packages, for instance, are shared by debug-only and release artifacts. Only add rules verified against a real artifact, and record it in 'verified'. License: Apache-2.0, like the rest of Jarsight.",
+  "libraries": [
+    {
+      "group": "com.github.bumptech.glide",
+      "name": "glide",
+      "packages": [
+        "com.bumptech.glide"
+      ],
+      "verified": "glide-5.0.10.aar (Maven Central)"
+    },
+    {
+      "group": "com.github.bumptech.glide",
+      "name": "okhttp3-integration",
+      "packages": [
+        "com.bumptech.glide.integration.okhttp3"
+      ],
+      "minClasses": 2,
+      "verified": "okhttp3-integration-5.0.10.aar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.retrofit2",
+      "name": "retrofit",
+      "packages": [
+        "retrofit2"
+      ],
+      "verified": "retrofit-3.0.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.retrofit2",
+      "name": "converter-gson",
+      "packages": [
+        "retrofit2.converter.gson"
+      ],
+      "minClasses": 2,
+      "verified": "converter-gson-3.0.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.retrofit2",
+      "name": "converter-moshi",
+      "packages": [
+        "retrofit2.converter.moshi"
+      ],
+      "minClasses": 2,
+      "verified": "converter-moshi-3.0.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.picasso",
+      "name": "picasso",
+      "packages": [
+        "com.squareup.picasso"
+      ],
+      "verified": "picasso-2.71828.aar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.okhttp3",
+      "name": "okhttp",
+      "packages": [
+        "okhttp3"
+      ],
+      "verified": "okhttp-4.12.0.jar and okhttp-jvm-5.1.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.okhttp",
+      "name": "okhttp",
+      "packages": [
+        "com.squareup.okhttp"
+      ],
+      "verified": "okhttp-2.7.5.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.okhttp3",
+      "name": "logging-interceptor",
+      "packages": [
+        "okhttp3.logging"
+      ],
+      "verified": "logging-interceptor-5.5.1.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.okio",
+      "name": "okio",
+      "packages": [
+        "okio"
+      ],
+      "verified": "okio-2.10.0.jar and okio-jvm-3.9.1.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.moshi",
+      "name": "moshi",
+      "packages": [
+        "com.squareup.moshi"
+      ],
+      "verified": "moshi-1.15.2.jar (Maven Central)"
+    },
+    {
+      "group": "com.squareup.wire",
+      "name": "wire-runtime",
+      "packages": [
+        "com.squareup.wire"
+      ],
+      "verified": "wire-runtime-jvm-4.9.9.jar (Maven Central)"
+    },
+    {
+      "group": "com.google.code.gson",
+      "name": "gson",
+      "packages": [
+        "com.google.gson"
+      ],
+      "verified": "gson-2.15.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.google.guava",
+      "name": "guava",
+      "packages": [
+        "com.google.common.collect"
+      ],
+      "verified": "guava-33.8.0-jre.jar (Maven Central)",
+      "note": "Other com.google.common packages also appear in small Guava subsets (listenablefuture, failureaccess)."
+    },
+    {
+      "group": "com.google.zxing",
+      "name": "core",
+      "packages": [
+        "com.google.zxing"
+      ],
+      "verified": "core-3.5.4.jar (Maven Central)"
+    },
+    {
+      "group": "com.journeyapps",
+      "name": "zxing-android-embedded",
+      "packages": [
+        "com.journeyapps.barcodescanner"
+      ],
+      "verified": "zxing-android-embedded-4.3.0.aar (Maven Central)"
+    },
+    {
+      "group": "com.google.dagger",
+      "name": "dagger",
+      "packages": [
+        "dagger.internal"
+      ],
+      "verified": "dagger-2.61.jar (Maven Central)",
+      "note": "The dagger package also holds annotations kept by other libraries; dagger.internal is the runtime."
+    },
+    {
+      "group": "com.google.dagger",
+      "name": "hilt-android",
+      "packages": [
+        "dagger.hilt.android"
+      ],
+      "verified": "hilt-android-2.61.aar (Maven Central)"
+    },
+    {
+      "group": "org.jsoup",
+      "name": "jsoup",
+      "packages": [
+        "org.jsoup"
+      ],
+      "verified": "jsoup-1.24.1.jar (Maven Central)"
+    },
+    {
+      "group": "io.reactivex.rxjava3",
+      "name": "rxjava",
+      "packages": [
+        "io.reactivex.rxjava3"
+      ],
+      "verified": "rxjava-3.1.13-RC2.jar (Maven Central)"
+    },
+    {
+      "group": "io.reactivex.rxjava3",
+      "name": "rxandroid",
+      "packages": [
+        "io.reactivex.rxjava3.android"
+      ],
+      "minClasses": 2,
+      "verified": "rxandroid-3.0.2.aar (Maven Central)"
+    },
+    {
+      "group": "io.reactivex.rxjava2",
+      "name": "rxjava",
+      "packages": [
+        "io.reactivex.internal.operators"
+      ],
+      "verified": "rxjava-2.2.21.jar (Maven Central)",
+      "note": "RxJava 2 shares the io.reactivex package with RxAndroid 2; its operators package is RxJava's own."
+    },
+    {
+      "group": "io.reactivex.rxjava2",
+      "name": "rxandroid",
+      "packages": [
+        "io.reactivex.android"
+      ],
+      "minClasses": 2,
+      "verified": "rxandroid-2.1.1.aar (Maven Central)"
+    },
+    {
+      "group": "org.greenrobot",
+      "name": "eventbus",
+      "packages": [
+        "org.greenrobot.eventbus"
+      ],
+      "minClasses": 2,
+      "verified": "eventbus-3.3.1.aar (Maven Central)"
+    },
+    {
+      "group": "org.greenrobot",
+      "name": "greendao",
+      "packages": [
+        "org.greenrobot.greendao"
+      ],
+      "verified": "greendao-3.3.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.jakewharton.timber",
+      "name": "timber",
+      "packages": [
+        "timber.log"
+      ],
+      "minClasses": 2,
+      "verified": "timber-5.0.1.aar (Maven Central)"
+    },
+    {
+      "group": "com.airbnb.android",
+      "name": "lottie",
+      "packages": [
+        "com.airbnb.lottie"
+      ],
+      "verified": "lottie-6.7.1.aar (Maven Central)"
+    },
+    {
+      "group": "io.coil-kt",
+      "name": "coil-base",
+      "packages": [
+        "coil"
+      ],
+      "verified": "coil-base-2.7.0.aar (Maven Central)"
+    },
+    {
+      "group": "io.coil-kt.coil3",
+      "name": "coil-core",
+      "packages": [
+        "coil3"
+      ],
+      "verified": "coil-core-android-3.6.3.aar (Maven Central)"
+    },
+    {
+      "group": "io.insert-koin",
+      "name": "koin-core",
+      "packages": [
+        "org.koin.core"
+      ],
+      "verified": "koin-core-jvm-4.3.0-Beta1.jar (Maven Central)"
+    },
+    {
+      "group": "org.apache.commons",
+      "name": "commons-lang3",
+      "packages": [
+        "org.apache.commons.lang3"
+      ],
+      "verified": "commons-lang3-3.22.0.jar (Maven Central)"
+    },
+    {
+      "group": "org.apache.commons",
+      "name": "commons-text",
+      "packages": [
+        "org.apache.commons.text"
+      ],
+      "verified": "commons-text-1.15.0.jar (Maven Central)"
+    },
+    {
+      "group": "org.apache.commons",
+      "name": "commons-compress",
+      "packages": [
+        "org.apache.commons.compress"
+      ],
+      "verified": "commons-compress-1.28.0.jar (Maven Central)"
+    },
+    {
+      "group": "commons-io",
+      "name": "commons-io",
+      "packages": [
+        "org.apache.commons.io"
+      ],
+      "verified": "commons-io-2.22.0.jar (Maven Central)"
+    },
+    {
+      "group": "commons-codec",
+      "name": "commons-codec",
+      "packages": [
+        "org.apache.commons.codec"
+      ],
+      "verified": "commons-codec-1.23.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-databind",
+      "packages": [
+        "com.fasterxml.jackson.databind"
+      ],
+      "verified": "jackson-databind-2.23.0.jar (Maven Central)"
+    },
+    {
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-core",
+      "packages": [
+        "com.fasterxml.jackson.core"
+      ],
+      "verified": "jackson-core-2.23.0.jar (Maven Central)"
+    },
+    {
+      "group": "org.yaml",
+      "name": "snakeyaml",
+      "packages": [
+        "org.yaml.snakeyaml"
+      ],
+      "verified": "snakeyaml-2.7.jar (Maven Central)"
+    },
+    {
+      "group": "org.mozilla",
+      "name": "rhino",
+      "packages": [
+        "org.mozilla.javascript"
+      ],
+      "verified": "rhino-1.9.2.jar (Maven Central)"
+    },
+    {
+      "group": "org.slf4j",
+      "name": "slf4j-api",
+      "packages": [
+        "org.slf4j"
+      ],
+      "verified": "slf4j-api-2.1.0-alpha1.jar (Maven Central)"
+    },
+    {
+      "group": "io.noties.markwon",
+      "name": "core",
+      "packages": [
+        "io.noties.markwon"
+      ],
+      "verified": "core-4.6.2.aar (Maven Central)"
+    },
+    {
+      "group": "org.osmdroid",
+      "name": "osmdroid-android",
+      "packages": [
+        "org.osmdroid"
+      ],
+      "verified": "osmdroid-android-6.1.20.aar (Maven Central)"
+    },
+    {
+      "group": "com.mikepenz",
+      "name": "aboutlibraries-core",
+      "packages": [
+        "com.mikepenz.aboutlibraries"
+      ],
+      "verified": "aboutlibraries-core-jvm-11.2.3.jar (Maven Central)"
+    },
+    {
+      "group": "net.lingala.zip4j",
+      "name": "zip4j",
+      "packages": [
+        "net.lingala.zip4j"
+      ],
+      "verified": "zip4j-2.11.6.jar (Maven Central)"
+    },
+    {
+      "group": "net.java.dev.jna",
+      "name": "jna",
+      "packages": [
+        "com.sun.jna"
+      ],
+      "verified": "jna-5.19.1.jar (Maven Central)"
+    },
+    {
+      "group": "io.ktor",
+      "name": "ktor-client-core",
+      "packages": [
+        "io.ktor.client"
+      ],
+      "verified": "ktor-client-core-jvm-3.6.2.jar (Maven Central)"
+    },
+    {
+      "group": "org.unifiedpush.android",
+      "name": "connector",
+      "packages": [
+        "org.unifiedpush.android.connector"
+      ],
+      "verified": "connector-3.3.6.aar (Maven Central)"
+    },
+    {
+      "group": "io.sentry",
+      "name": "sentry",
+      "packages": [
+        "io.sentry"
+      ],
+      "verified": "sentry-8.67.0.jar (Maven Central)"
+    },
+    {
+      "group": "org.jetbrains.kotlinx",
+      "name": "kotlinx-serialization-core",
+      "packages": [
+        "kotlinx.serialization"
+      ],
+      "verified": "kotlinx-serialization-core-jvm-1.13.0.jar (Maven Central)"
+    },
+    {
+      "group": "org.jetbrains.kotlinx",
+      "name": "kotlinx-coroutines-core",
+      "packages": [
+        "kotlinx.coroutines"
+      ],
+      "verified": "kotlinx-coroutines-core-jvm-1.11.0.jar (Maven Central)"
+    }
+  ]
+}

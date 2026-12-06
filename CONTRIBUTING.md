@@ -75,6 +75,10 @@ binary. The tests load every rule and run its examples and counterexamples.
   verified against a real artifact (a Maven Central JAR/AAR, a distribution
   package...). Record which one in the `verified` field, and add examples and
   counterexamples.
+- **Libraries by package** (`data/library-packages.json`): for libraries
+  without a version string. Check the package against the published JAR or
+  AAR and record it in `verified`. If several artifacts share a package, map
+  it to the one always present with the others, or leave it out.
 - **Secrets** (`data/secrets.json`): only formats with a recognizable prefix
   or structure. Cite the document that defines the format in `source`. Example
   secrets must be fake, contain the word `Fake` where the format allows it,

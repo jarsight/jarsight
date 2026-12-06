@@ -77,7 +77,7 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 			res.Warnings = append(res.Warnings, finding.Warning{Path: w.Entry, Message: w.Message})
 		}
 	}
-	res.Components = mergeComponents(res.Components)
+	res.Components = finding.DropUnversioned(mergeComponents(res.Components))
 
 	res.Notices = []string{trackers.Attribution()}
 	if usedRetire {

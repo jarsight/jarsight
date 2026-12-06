@@ -16,6 +16,10 @@ versions may contain breaking changes).
   any network origin (`JRS-CORDOVA-002`), any intent URL (`JRS-CORDOVA-003`),
   `file://` mode (`JRS-CORDOVA-004`) and cleartext navigation
   (`JRS-CORDOVA-005`).
+- Libraries without a version string are recognized by the packages of
+  their classes (about 50 libraries, such as Glide, Gson, jsoup, Guava,
+  RxJava and Retrofit; `data/library-packages.json`) and listed without a
+  version. On 47 F-Droid apps this adds 236 components.
 - Scan a base APK together with its split APKs
   (`jarsight scan base.apk split_config.arm64_v8a.apk ...`), or a bundle file
   holding them (`.apks` from bundletool, `.xapk`, `.apkm`). Results are
