@@ -55,9 +55,10 @@ checksum:
 snapshot:
   version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
 
+# Release notes come from CHANGELOG.md, passed with --release-notes by the
+# release workflow. Do not set changelog.disable: it also drops that file.
 changelog:
-  # Release notes come from CHANGELOG.md (--release-notes).
-  disable: true
+  use: git
 
 release:
   github:
