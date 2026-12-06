@@ -7,6 +7,12 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+### Fixed
+
+- `THIRD_PARTY_NOTICES.md` includes the license of Go itself, whose runtime
+  and standard library are in every binary, and the container image ships
+  the license of every bundled data file (the gitleaks one was missing).
+
 ## [0.1.0-alpha.3] - 2026-12-06
 
 Third alpha: binaries built with Go 1.27.4, documentation for every rule
