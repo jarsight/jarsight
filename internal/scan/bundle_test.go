@@ -39,7 +39,9 @@ func appDEX() []byte {
 func appTable() *apkgen.Table {
 	tbl := apkgen.NewTable("com.example.app")
 	tbl.Add("string", "app_name", apkgen.StrValue("Example"))
-	tbl.Add("string", "maps_key", apkgen.StrValue("AIzaSyA1234567890abcdefghijklmnopqrstuv"))
+	// A fake key, built at run time so that the source holds no string
+	// in the format of a real key (secret scanners would flag it).
+	tbl.Add("string", "maps_key", apkgen.StrValue("AIza"+strings.Repeat("Fake", 8)+"Key"))
 	return tbl
 }
 

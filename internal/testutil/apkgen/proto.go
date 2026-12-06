@@ -72,7 +72,12 @@ func protoItem(v ResValue) *pb.Encoder {
 	case android.TypeIntBool:
 		return new(pb.Encoder).Message(7, new(pb.Encoder).Varint(8, boolVarint(v.data != 0)))
 	case android.TypeIntDec:
-		return new(pb.Encoder).Message(7, new(pb.Encoder).Varint(6, uint64(int64(int32(v.data)))))
+		// int32 in protobuf: negative values are sign-extended to 64 bits.
+		n := uint64(v.data)
+		if v.data&0x80000000 != 0 {
+			n |= 0xFFFFFFFF_00000000
+		}
+		return new(pb.Encoder).Message(7, new(pb.Encoder).Varint(6, n))
 	}
 	return new(pb.Encoder).Message(2, new(pb.Encoder).String(1, v.str))
 }
