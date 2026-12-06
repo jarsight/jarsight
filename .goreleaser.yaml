@@ -3,8 +3,8 @@
 # Local dry run, nothing is published:
 #   goreleaser release --snapshot --clean     (or: make snapshot)
 #
-# Release (maintainers only), from a signed, pushed tag such as v0.1.0-alpha.1:
-#   GITHUB_TOKEN=... goreleaser release --clean --release-notes <notes.md>
+# Releases are built by .github/workflows/release.yml when a version tag
+# such as v0.1.0-alpha.1 is pushed, with build provenance attestations.
 #
 # The GitHub release is created as a draft, to be reviewed and published by
 # hand. Tags with a pre-release suffix (-alpha.1, -rc.1...) are marked as

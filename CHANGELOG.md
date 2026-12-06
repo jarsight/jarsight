@@ -7,9 +7,14 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
-## [0.1.0-alpha.1] - not released yet
+## [0.1.0-alpha.1] - 2026-12-06
 
-First public pre-release.
+First public pre-release. This is an **alpha**: expect false positives and
+missed libraries, and rule IDs and the JSON format may still change. Please
+[report what it gets wrong](https://github.com/jarsight/jarsight/issues/new/choose).
+Binaries for Linux, macOS and Windows (amd64 and arm64) come with SHA-256
+checksums and build provenance attestations
+(`gh attestation verify <file> --repo jarsight/jarsight`).
 
 ### Added
 
@@ -35,3 +40,6 @@ First public pre-release.
   checked in OSV.dev as npm packages.
 - Sanitization of all text taken from scanned apps before it reaches the
   terminal.
+
+[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.1...HEAD
+[0.1.0-alpha.1]: https://github.com/jarsight/jarsight/releases/tag/v0.1.0-alpha.1

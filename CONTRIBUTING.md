@@ -132,9 +132,11 @@ base images.
    date, and commit.
 3. Try the release locally with `make snapshot` (needs
    [GoReleaser](https://goreleaser.com)); nothing is published.
-4. Create a signed tag (`git tag -s v0.1.0-alpha.1 -m v0.1.0-alpha.1`) and
-   push it.
-5. Run `goreleaser release --clean --release-notes <notes>` with a
-   `GITHUB_TOKEN`. The release is created as a draft: review the assets and
-   notes, then publish it.
-6. Update the version shown on the website (`site/index.html`).
+4. Update the version shown on the website (`site/index.html`), commit and
+   push.
+5. Create and push the tag: `git tag -a v0.1.0-alpha.1 -m v0.1.0-alpha.1`
+   and `git push origin v0.1.0-alpha.1`. The release workflow
+   (`.github/workflows/release.yml`) tests, builds with GoReleaser, attests
+   the build provenance and creates a draft release with the CHANGELOG
+   entry as notes.
+6. Review the draft release and its assets, then publish it.

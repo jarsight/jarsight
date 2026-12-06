@@ -49,6 +49,7 @@ against the `checksums.txt` file of the release, and put `jarsight` in your
 `PATH`:
 
 ```sh
+gh attestation verify jarsight_*_linux_amd64.tar.gz --repo jarsight/jarsight   # optional: built by our CI
 sha256sum --ignore-missing -c jarsight_*_checksums.txt
 tar xzf jarsight_*_linux_amd64.tar.gz jarsight
 ./jarsight version
