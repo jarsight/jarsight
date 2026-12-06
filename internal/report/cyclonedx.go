@@ -96,6 +96,14 @@ func appComponent(t *finding.Target) *cdx.Component {
 	for _, f := range t.Frameworks {
 		add("framework", f.Name)
 	}
+	if s := t.Signing; s != nil {
+		for _, scheme := range s.Schemes {
+			add("signatureScheme", scheme)
+		}
+		for _, c := range s.Certificates {
+			add("signingCertificateSha256", c.SHA256)
+		}
+	}
 	if len(props) > 0 {
 		c.Properties = &props
 	}

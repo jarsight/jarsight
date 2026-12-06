@@ -21,18 +21,11 @@ access with `--offline`, and only data and code under permissive licenses
 - Cordova `config.xml` checks (allow list, insecure file mode) and the
   frameworks found in the app (Flutter, React Native, Cordova, .NET, Unity...)
   in every report.
+- APK signature: schemes and signer certificates in every report; debug
+  certificate, v1-only (Janus), weak key, weak digest and expired certificate
+  checks.
 
 ## Next
-
-### APK signature
-
-Read the signing block and report:
-
-- apps signed with the Android debug certificate;
-- apps signed only with the v1 scheme, exposed to Janus (CVE-2017-13156)
-  on old Android versions;
-- weak algorithms (MD5, SHA-1, RSA keys under 2048 bits);
-- expired certificates.
 
 ### More secret rules, from gitleaks
 

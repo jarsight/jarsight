@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Category groups findings by the analyzer that produced them.
@@ -18,6 +19,8 @@ const (
 	// CategoryConfiguration covers configuration files other than the
 	// manifest, such as Cordova's config.xml.
 	CategoryConfiguration Category = "configuration"
+	// CategorySigning covers the package's signatures.
+	CategorySigning Category = "signing"
 )
 
 // Location points to where a finding was observed inside the scanned package.
@@ -124,6 +127,30 @@ type Target struct {
 	// or what an embedded SDK brings (e.g. React Native inside the Jitsi
 	// Meet SDK). Empty when none is recognized.
 	Frameworks []Framework `json:"frameworks,omitempty"`
+	// Signing describes the package's signatures, nil if none was read.
+	Signing *Signing `json:"signing,omitempty"`
+}
+
+// Signing lists the signature schemes present in a package and the
+// certificates of its signers. Signatures are read, not verified.
+type Signing struct {
+	// Schemes are the signature schemes found: "v1", "v2", "v3", "v3.1".
+	Schemes      []string      `json:"schemes"`
+	Certificates []Certificate `json:"certificates,omitempty"`
+}
+
+// Certificate is a signer's X.509 certificate.
+type Certificate struct {
+	Subject string `json:"subject"`
+	// SHA256 is the hex-encoded SHA-256 fingerprint of the DER certificate,
+	// as apksigner and Google Play show it.
+	SHA256       string    `json:"sha256"`
+	NotBefore    time.Time `json:"notBefore"`
+	NotAfter     time.Time `json:"notAfter"`
+	KeyAlgorithm string    `json:"keyAlgorithm"`
+	KeyBits      int       `json:"keyBits,omitempty"`
+	// Schemes are the signature schemes this certificate signs with.
+	Schemes []string `json:"schemes"`
 }
 
 // Framework is a technology the app is built with.

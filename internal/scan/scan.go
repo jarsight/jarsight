@@ -16,6 +16,7 @@ import (
 	"github.com/jarsight/jarsight/internal/jslibs"
 	"github.com/jarsight/jarsight/internal/manifest"
 	"github.com/jarsight/jarsight/internal/secrets"
+	"github.com/jarsight/jarsight/internal/signing"
 	"github.com/jarsight/jarsight/internal/trackers"
 	"github.com/jarsight/jarsight/internal/vuln"
 )
@@ -91,6 +92,14 @@ func Run(ctx context.Context, path string, opts Options) (*finding.Result, error
 			res.Target.Frameworks = fw.Frameworks
 			res.Findings = append(res.Findings, fw.Findings...)
 			res.Warnings = append(res.Warnings, fw.Warnings...)
+		}
+	})
+	analyzer("signing", func() func() {
+		sig := signing.Analyze(pkg)
+		return func() {
+			res.Target.Signing = sig.Signing
+			res.Findings = append(res.Findings, sig.Findings...)
+			res.Warnings = append(res.Warnings, sig.Warnings...)
 		}
 	})
 	analyzer("inventory", func() func() {

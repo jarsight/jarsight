@@ -57,7 +57,9 @@ func TestRun(t *testing.T) {
 	if len(res.Notices) != 1 || !strings.Contains(res.Notices[0], "Exodus Privacy") {
 		t.Errorf("notices = %q", res.Notices)
 	}
-	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0].Message, "--offline") {
+	// The fixture is not signed.
+	if len(res.Warnings) != 2 || !strings.Contains(res.Warnings[0].Message, "--offline") ||
+		!strings.Contains(res.Warnings[1].Message, "not signed") || res.Target.Signing != nil {
 		t.Errorf("warnings = %v", res.Warnings)
 	}
 }

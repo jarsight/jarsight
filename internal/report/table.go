@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/jarsight/jarsight/internal/finding"
 )
@@ -98,6 +99,17 @@ func writeTarget(t *tableWriter, tg *finding.Target) {
 			names[i] = clean(f.Name)
 		}
 		t.printf("Frameworks: %s\n", strings.Join(names, ", "))
+	}
+	if s := tg.Signing; s != nil {
+		t.printf("Signed: %s\n", strings.Join(s.Schemes, ", "))
+		for _, c := range s.Certificates {
+			key := c.KeyAlgorithm
+			if c.KeyBits > 0 {
+				key += fmt.Sprintf(" %d", c.KeyBits)
+			}
+			t.printf("  Signer: %s (%s, valid until %s)\n", clean(c.Subject), key, c.NotAfter.Format(time.DateOnly))
+			t.printf("  Signer SHA-256: %s\n", c.SHA256)
+		}
 	}
 	t.printf("SHA-256: %s (%d bytes)\n", tg.SHA256, tg.Size)
 }

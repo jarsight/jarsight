@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jarsight/jarsight/internal/finding"
 )
@@ -13,7 +14,10 @@ func sample() *finding.Result {
 	return &finding.Result{
 		Target: finding.Target{Path: "app.apk", SHA256: strings.Repeat("ab", 32), Size: 1234,
 			PackageName: "com.example", VersionName: "1.0", VersionCode: "3", MinSDK: 21, TargetSDK: 34,
-			Frameworks: []finding.Framework{{Name: "Cordova", Evidence: "assets/www/cordova.js"}}},
+			Frameworks: []finding.Framework{{Name: "Cordova", Evidence: "assets/www/cordova.js"}},
+			Signing: &finding.Signing{Schemes: []string{"v2", "v3"}, Certificates: []finding.Certificate{{
+				Subject: "CN=Example", SHA256: strings.Repeat("cd", 32), KeyAlgorithm: "RSA", KeyBits: 2048,
+				NotAfter: time.Date(2050, 1, 2, 0, 0, 0, 0, time.UTC), Schemes: []string{"v2", "v3"}}}}},
 		Components: []finding.Component{
 			{Type: finding.ComponentLibrary, Group: "com.squareup.okhttp3", Name: "okhttp", Version: "4.12.0",
 				PURL:     "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0",
@@ -38,7 +42,8 @@ func TestTable(t *testing.T) {
 		want, notWant []string
 	}{
 		{"all", finding.SeverityUnknown, true,
-			[]string{"app.apk", "com.example 1.0 (versionCode 3) · minSdk 21 · targetSdk 34", "Frameworks: Cordova", "Findings: 2",
+			[]string{"app.apk", "com.example 1.0 (versionCode 3) · minSdk 21 · targetSdk 34", "Frameworks: Cordova", "Signed: v2, v3",
+				"Signer: CN=Example (RSA 2048, valid until 2050-01-02)", "Signer SHA-256: " + strings.Repeat("cd", 32), "Findings: 2",
 				"HIGH: 1", "LOW: 1", "Secret", "AKIA…WXYZ", "classes.dex › class x.Y", "JRS-B",
 				"com.squareup.okhttp3:okhttp", "4.12.0", "classes.dex (dex-string, medium)",
 				"Warnings: 1", "classes2.dex: odd", "Credit: Exodus Privacy"},

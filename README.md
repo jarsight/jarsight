@@ -177,6 +177,23 @@ The checks follow Android's actual defaults for the app's `minSdkVersion` and
 `targetSdkVersion`, and resolve resource references through
 `resources.arsc`.
 
+### Signature
+
+Jarsight reads the signatures of every scheme (v1 in `META-INF/`, v2, v3
+and v3.1 in the APK Signing Block) and reports the schemes used and each
+signer's certificate: subject, SHA-256 fingerprint (as `apksigner` and Google
+Play show it), key type and size, and validity. Comparing fingerprints tells
+whether two APKs come from the same signer. It does not verify the
+signatures; use `apksigner verify` for that.
+
+| Rule | Finding |
+|---|---|
+| `JRS-SIGN-001` | Signed with the Android debug certificate |
+| `JRS-SIGN-002` | Signed only with the v1 (JAR) scheme, exposed to Janus (CVE-2017-13156) on unpatched Android 5.0–8.0 |
+| `JRS-SIGN-003` | Weak signing key (RSA or DSA under 2048 bits, EC under 224) |
+| `JRS-SIGN-004` | v1-only signature using MD5 or SHA-1 |
+| `JRS-SIGN-005` | Expired signing certificate |
+
 ### Libraries
 
 Versions are read from `META-INF/*.version` files, `*.properties` files,

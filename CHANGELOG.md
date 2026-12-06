@@ -16,6 +16,12 @@ versions may contain breaking changes).
   any network origin (`JRS-CORDOVA-002`), any intent URL (`JRS-CORDOVA-003`),
   `file://` mode (`JRS-CORDOVA-004`) and cleartext navigation
   (`JRS-CORDOVA-005`).
+- APK signatures (v1, v2, v3, v3.1) are read and reported: schemes and each
+  signer's certificate, with its SHA-256 fingerprint (`target.signing`), and
+  checked for a debug certificate (`JRS-SIGN-001`), v1-only signing
+  (`JRS-SIGN-002`, Janus), weak keys (`JRS-SIGN-003`), weak v1 digests
+  (`JRS-SIGN-004`) and expired certificates (`JRS-SIGN-005`). Unsigned APKs
+  get a warning.
 - Reports list the cross-platform frameworks and engines found in the app
   (Flutter, React Native, Capacitor, Cordova, .NET, Unity, NativeScript, Qt,
   Godot), whether the app is built with them or an embedded SDK brings them: `target.frameworks` in JSON

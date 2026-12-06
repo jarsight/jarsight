@@ -9,6 +9,7 @@ package apkgen
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,7 +30,21 @@ type entry struct {
 // APK is an in-memory APK under construction. Entries are written in the
 // order they are added; duplicate and unsafe names are kept as given.
 type APK struct {
-	entries []entry
+	entries  []entry
+	sigPairs []sigPair
+}
+
+type sigPair struct {
+	id    uint32
+	value []byte
+}
+
+// SigningBlock adds an ID-value pair to an APK Signing Block, written
+// right before the central directory as signature schemes v2+ do. The
+// values are not real signatures.
+func (a *APK) SigningBlock(id uint32, value []byte) *APK {
+	a.sigPairs = append(a.sigPairs, sigPair{id, value})
+	return a
 }
 
 // New returns an empty APK.
@@ -129,7 +144,40 @@ func (a *APK) Build() ([]byte, error) {
 	if err := zw.Close(); err != nil {
 		return nil, fmt.Errorf("apkgen: close zip: %w", err)
 	}
-	return buf.Bytes(), nil
+	if len(a.sigPairs) == 0 {
+		return buf.Bytes(), nil
+	}
+	return insertSigningBlock(buf.Bytes(), a.sigPairs)
+}
+
+// insertSigningBlock puts an APK Signing Block between the entries and the
+// central directory, and moves the directory offset in the EOCD record.
+func insertSigningBlock(z []byte, pairs []sigPair) ([]byte, error) {
+	eocd := bytes.LastIndex(z, []byte("PK\x05\x06"))
+	if eocd < 0 || len(z)-eocd < 22 {
+		return nil, fmt.Errorf("apkgen: no end of central directory")
+	}
+	cd := binary.LittleEndian.Uint32(z[eocd+16:])
+	var body bytes.Buffer
+	for _, p := range pairs {
+		_ = binary.Write(&body, binary.LittleEndian, uint64(len(p.value)+4))
+		_ = binary.Write(&body, binary.LittleEndian, p.id)
+		body.Write(p.value)
+	}
+	size := uint64(body.Len() + 8 + 16)
+	var block bytes.Buffer
+	_ = binary.Write(&block, binary.LittleEndian, size)
+	block.Write(body.Bytes())
+	_ = binary.Write(&block, binary.LittleEndian, size)
+	block.WriteString("APK Sig Block 42")
+
+	out := make([]byte, 0, len(z)+block.Len())
+	out = append(out, z[:cd]...)
+	out = append(out, block.Bytes()...)
+	out = append(out, z[cd:]...)
+	e := eocd + block.Len()
+	binary.LittleEndian.PutUint32(out[e+16:], cd+uint32(block.Len()))
+	return out, nil
 }
 
 // WriteFile writes the APK to a temporary directory owned by the test and

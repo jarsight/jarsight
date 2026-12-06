@@ -162,8 +162,9 @@ func TestCycloneDX(t *testing.T) {
 		t.Errorf("header = %s %s %s %s", bom.SpecVersion, bom.BOMFormat, bom.SerialNumber, bom.Metadata.Timestamp)
 	}
 	app := bom.Metadata.Component
-	if app.Name != "com.example" || app.Version != "1.0" || (*app.Hashes)[0].Value != strings.Repeat("ab", 32) || len(*app.Properties) != 4 ||
-		(*app.Properties)[3] != (cdx.Property{Name: "jarsight:android:framework", Value: "Cordova"}) {
+	if app.Name != "com.example" || app.Version != "1.0" || (*app.Hashes)[0].Value != strings.Repeat("ab", 32) || len(*app.Properties) != 7 ||
+		(*app.Properties)[3] != (cdx.Property{Name: "jarsight:android:framework", Value: "Cordova"}) ||
+		(*app.Properties)[6] != (cdx.Property{Name: "jarsight:android:signingCertificateSha256", Value: strings.Repeat("cd", 32)}) {
 		t.Errorf("app = %+v", app)
 	}
 	if tools := *bom.Metadata.Tools.Components; tools[0].Name != "jarsight" || tools[0].Version != "0.1.0" {
