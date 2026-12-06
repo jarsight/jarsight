@@ -42,18 +42,49 @@ var skipExt = map[string]bool{
 	".ttf": true, ".otf": true, ".woff": true, ".woff2": true,
 }
 
-var defaultRules = sync.OnceValue(func() []*rule {
+// ruleSet is every rule, with the index of their anchors.
+type ruleSet struct {
+	rules []*rule
+	index *anchorIndex
+	// attribution credits the source of the imported rules.
+	attribution string
+}
+
+var defaultRules = sync.OnceValue(func() *ruleSet {
 	rules, err := loadRules(data.Secrets)
 	if err != nil {
 		panic("secrets: embedded data/secrets.json is invalid: " + err.Error())
 	}
-	return rules
+	imported, err := loadRuleFile(data.SecretsGitleaks, true)
+	if err != nil {
+		panic("secrets: embedded data/secrets-gitleaks.json is invalid: " + err.Error())
+	}
+	seen := map[string]bool{}
+	for _, r := range rules {
+		seen[r.ID] = true
+	}
+	for _, r := range imported.Rules {
+		if seen[r.ID] {
+			panic("secrets: rule " + r.ID + " is in both rule files")
+		}
+	}
+	rules = append(rules, imported.Rules...)
+	return &ruleSet{rules: rules, index: newAnchorIndex(rules), attribution: imported.Attribution}
 })
+
+// Attribution credits the source of the imported secret patterns; reports
+// that contain a finding of an imported rule show it.
+func Attribution() string {
+	return defaultRules().attribution
+}
 
 // Result holds the secrets found in a package.
 type Result struct {
 	Findings []finding.Finding
 	Warnings []finding.Warning
+	// UsedImported is set when a rule imported from gitleaks found
+	// something; reports must then credit it (see Attribution).
+	UsedImported bool
 	// URLs are the cleartext (http://) URLs found in code: DEX files, the
 	// manifest and the JavaScript and HTML of hybrid apps, one per host,
 	// in the order they were found. String resources, other assets and
@@ -65,7 +96,10 @@ type Result struct {
 type scanner struct {
 	pkg   *apk.Package
 	rules []*rule
-	res   *Result
+	index *anchorIndex
+	// scratch is reusable state for the anchor index.
+	scratch *anchorScratch
+	res     *Result
 	// seen deduplicates (rule, value, path).
 	seen map[[3]string]bool
 	// urls indexes urlOrder by host.
@@ -75,7 +109,11 @@ type scanner struct {
 
 // Scan looks for secrets in every supported location of the package.
 func Scan(pkg *apk.Package) *Result {
-	s := &scanner{pkg: pkg, rules: defaultRules(), res: &Result{}, seen: map[[3]string]bool{}, urls: map[string]*URL{}}
+	rs := defaultRules()
+	s := &scanner{
+		pkg: pkg, rules: rs.rules, index: rs.index, scratch: newAnchorScratch(len(rs.rules)),
+		res: &Result{}, seen: map[[3]string]bool{}, urls: map[string]*URL{},
+	}
 	s.scanDEX()
 	s.scanManifest()
 	s.scanResources()
@@ -99,10 +137,11 @@ func (s *scanner) check(str []byte, path, detail string, urls bool) {
 	s.checkSecrets(str, path, detail)
 }
 
-// checkSecrets applies every rule to str.
+// checkSecrets applies to str the rules whose anchors it contains.
 func (s *scanner) checkSecrets(str []byte, path, detail string) {
-	for _, r := range s.rules {
-		for _, m := range r.matches(str) {
+	s.index.candidates(str, s.scratch, func(i int, starts []int) {
+		r := s.rules[i]
+		for _, m := range r.matchesNear(str, starts) {
 			key := [3]string{r.ID, m.material, path}
 			if s.seen[key] {
 				continue
@@ -110,7 +149,7 @@ func (s *scanner) checkSecrets(str []byte, path, detail string) {
 			s.seen[key] = true
 			s.report(r, m, path, detail)
 		}
-	}
+	})
 }
 
 func (s *scanner) report(r *rule, m match, path, detail string) {
@@ -121,6 +160,7 @@ func (s *scanner) report(r *rule, m match, path, detail string) {
 	if !r.Public {
 		shown = redact(v, r.Anchors)
 	}
+	s.res.UsedImported = s.res.UsedImported || r.imported
 	s.res.Findings = append(s.res.Findings, finding.Finding{
 		RuleID:      "JRS-SECRET-" + strings.ToUpper(r.ID),
 		Category:    finding.CategorySecret,

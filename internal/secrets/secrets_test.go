@@ -16,7 +16,7 @@ import (
 // secret scanners.
 func example(t *testing.T, id string) string {
 	t.Helper()
-	for _, r := range defaultRules() {
+	for _, r := range defaultRules().rules {
 		if r.ID == id {
 			got := r.find([]byte(r.Examples[0]))
 			if len(got) != 1 {

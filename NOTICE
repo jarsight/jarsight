@@ -25,6 +25,11 @@ binary are in THIRD_PARTY_NOTICES.md.
 
   See data/LICENSE-retirejs.md.
 
+- data/secrets-gitleaks.json: secret patterns derived from the default
+  configuration of gitleaks (https://github.com/gitleaks/gitleaks),
+  Copyright (c) 2019 Zachary Rice, licensed under the MIT License. See
+  data/LICENSE-gitleaks.md.
+
 - github.com/CycloneDX/cyclonedx-go (Apache License 2.0), whose NOTICE
   reads:
 

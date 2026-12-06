@@ -18,6 +18,12 @@ var Libraries []byte
 //go:embed secrets.json
 var Secrets []byte
 
+// SecretsGitleaks holds secrets-gitleaks.json (MIT): secret patterns
+// imported from gitleaks by tools/update-secrets. See LICENSE-gitleaks.md.
+//
+//go:embed secrets-gitleaks.json
+var SecretsGitleaks []byte
+
 // ExodusTrackers holds exodus-trackers.json: tracker code signatures from
 // the Exodus Privacy database. Unlike the rest of the repository, this file
 // is licensed under the ODbL 1.0; see LICENSE-exodus-trackers.md.

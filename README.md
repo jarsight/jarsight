@@ -315,6 +315,15 @@ PEM private keys and Firebase Realtime Database URLs. Jarsight looks in DEX
 strings, manifest values, string resources, `assets/`, `res/raw/` and native
 libraries.
 
+88 more token formats come from [gitleaks](https://github.com/gitleaks/gitleaks)
+(GitLab, DigitalOcean, Shopify, Hugging Face, Grafana, npm, PyPI...), with
+rule IDs `JRS-SECRET-GL-<gitleaks rule>`. Only gitleaks rules whose secret
+starts with a fixed prefix are imported: the rest look for a keyword next to
+the value (`mailgun_key = ...`), and in compiled code the name and the value
+are separate strings, so they would mostly give false positives. Their findings are `MEDIUM` (or `LOW` for
+tokens meant for client apps), because the pattern does not tell what the
+token can access.
+
 Reports never show a full secret: at most half of it is displayed, with a
 short SHA-256 fingerprint to recognize the same secret across reports.
 Jarsight does not test whether a key is valid.
@@ -366,6 +375,7 @@ Jarsight is a static analyzer. In particular:
 | Tracker code signatures ([`data/exodus-trackers.json`](data/exodus-trackers.json)) | [Exodus Privacy](https://reports.exodus-privacy.eu.org) tracker database (ETIP) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) / [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) |
 | Data transmitted by trackers ([`data/tweasel-trackers.json`](data/tweasel-trackers.json)) | [tweasel TrackHAR](https://github.com/tweaselORG/TrackHAR) | CC0 1.0 |
 | JavaScript library patterns and their vulnerabilities ([`data/retire-jslibs.json`](data/retire-jslibs.json)) | [Retire.js](https://github.com/RetireJS/retire.js), Copyright 2018 Erlend Oftedal | [Apache-2.0](data/LICENSE-retirejs.md) |
+| Secret patterns imported from gitleaks ([`data/secrets-gitleaks.json`](data/secrets-gitleaks.json)) | [gitleaks](https://github.com/gitleaks/gitleaks), Copyright (c) 2019 Zachary Rice | [MIT](data/LICENSE-gitleaks.md) |
 | Vulnerabilities (queried at scan time, not bundled) | [OSV.dev](https://osv.dev), mostly from the [GitHub Advisory Database](https://github.com/github/advisory-database) | CC-BY 4.0 for the GitHub Advisory Database; other sources under their own terms |
 
 Tracker signatures from the Exodus Privacy tracker database
@@ -376,14 +386,15 @@ are distributed under the ODbL; see
 produced by Jarsight reproduce these credits.
 
 The bundled tracker data is refreshed before each release with
-`go run ./tools/update-trackers`, and the JavaScript library data with
-`go run ./tools/update-jslibs`; Jarsight never queries the Exodus API or
-Retire.js while scanning.
+`go run ./tools/update-trackers`, the JavaScript library data with
+`go run ./tools/update-jslibs`, and the gitleaks patterns with
+`go run ./tools/update-secrets`; Jarsight never queries the Exodus API,
+Retire.js or gitleaks while scanning.
 
 ## Roadmap
 
-Planned checks and integrations (APK signature, more secret rules from
-gitleaks, native library hardening, more frameworks...) are listed in
+Planned checks and integrations (OWASP MASVS identifiers, the libraries of
+Flutter and React Native apps, AAB and IPA files, DefectDojo...) are listed in
 [ROADMAP.md](ROADMAP.md).
 
 ## Contributing

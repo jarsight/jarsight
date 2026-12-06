@@ -80,6 +80,12 @@ binary. The tests load every rule and run its examples and counterexamples.
   without a version string. Check the package against the published JAR or
   AAR and record it in `verified`. If several artifacts share a package, map
   it to the one always present with the others, or leave it out.
+- **Secrets imported from gitleaks** (`data/secrets-gitleaks.json`): do not
+  edit it; run `go run ./tools/update-secrets` to regenerate it from the
+  pinned gitleaks release. Tests check every imported rule against a sample
+  generated from its pattern. To cover a format better, add a rule of our
+  own to `data/secrets.json`: the tool then leaves out the gitleaks rule it
+  duplicates.
 - **Secrets** (`data/secrets.json`): only formats with a recognizable prefix
   or structure. Cite the document that defines the format in `source`. Example
   secrets must be fake, contain the word `Fake` where the format allows it,

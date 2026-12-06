@@ -21,6 +21,13 @@ versions may contain breaking changes).
   (StrandHogg, `JRS-MANIFEST-008`), opting out of scoped storage
   (`JRS-MANIFEST-009`) and web links without App Links verification
   (`JRS-MANIFEST-010`).
+- 88 more secret formats, imported from gitleaks v8.30.1 (MIT) into
+  `data/secrets-gitleaks.json` by `tools/update-secrets`: only rules whose
+  secret starts with a fixed prefix, without duplicates of Jarsight's own
+  rules (`JRS-SECRET-GL-*`). Rules can require a minimum entropy. The
+  anchors of all rules are found in one pass over each string, and in large
+  strings patterns only run next to them, so the secret scan is faster than
+  before despite the extra rules.
 - Cleartext URLs (`JRS-NETWORK-001`): hosts of `http://` URLs in the app's
   code that its network security policy lets it reach without encryption.
   Namespaces, schemas, licenses and documentation links are left out.

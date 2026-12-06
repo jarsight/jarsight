@@ -65,12 +65,13 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 		return in.name + "!"
 	}
 
-	usedRetire := false
+	usedRetire, usedGitleaks := false, false
 	var policy *manifest.Result
 	var urls []secrets.URL
 	for _, in := range a.inputs() {
 		part, x := analyze(in, in == a.base)
 		usedRetire = usedRetire || x.retire
+		usedGitleaks = usedGitleaks || x.gitleaks
 		if x.manifest != nil {
 			policy = x.manifest
 		}
@@ -101,6 +102,9 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 	if usedRetire {
 		res.Notices = append(res.Notices, jslibs.Attribution())
 	}
+	if usedGitleaks {
+		res.Notices = append(res.Notices, secrets.Attribution())
+	}
 
 	if opts.Offline {
 		res.Warnings = append(res.Warnings, finding.Warning{Message: "online vulnerability lookup skipped (--offline); only JavaScript libraries were checked, with built-in data"})
@@ -121,8 +125,9 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 // extras are analysis results that are combined across APKs before they
 // become findings.
 type extras struct {
-	// retire is whether Retire.js data was used.
-	retire bool
+	// retire is whether Retire.js data was used, and gitleaks whether a
+	// secret rule imported from gitleaks found something.
+	retire, gitleaks bool
 	// manifest is the base APK's manifest analysis, nil for splits or if
 	// the manifest could not be read.
 	manifest *manifest.Result
@@ -220,6 +225,7 @@ func analyze(in *input, base bool) (*finding.Result, extras) {
 			res.Findings = append(res.Findings, sec.Findings...)
 			res.Warnings = append(res.Warnings, sec.Warnings...)
 			x.urls = sec.URLs
+			x.gitleaks = sec.UsedImported
 		}
 	})
 	analyzer("javascript", func() func() {
