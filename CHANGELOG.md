@@ -9,6 +9,11 @@ versions may contain breaking changes).
 
 ### Security
 
+- Builds require Go 1.27.4. The 0.1.0-alpha.1 and 0.1.0-alpha.2 binaries
+  were built with Go 1.27.0, whose standard library has known
+  vulnerabilities fixed in later patch releases, mostly in the HTTP/2, TLS
+  and certificate code used for the OSV.dev lookup (GO-2026-6603 to
+  GO-2026-6613, GO-2026-6809, GO-2026-6859). govulncheck in CI found them.
 - Bundles (`.apks`, `.xapk`, `.apkm`) no longer hold their APKs in memory:
   they are extracted to a private temporary directory, removed after the
   scan. In 0.1.0-alpha.2, a small, highly compressed bundle could make

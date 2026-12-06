@@ -56,7 +56,7 @@ tar xzf jarsight_*_linux_amd64.tar.gz jarsight
 ./jarsight version
 ```
 
-Or build from source with [Go](https://go.dev/dl/) 1.27 or later:
+Or build from source with [Go](https://go.dev/dl/) 1.27.4 or later:
 
 ```sh
 git clone https://github.com/jarsight/jarsight.git

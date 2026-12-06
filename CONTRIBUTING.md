@@ -27,7 +27,7 @@ rest of the project.
 
 ## Development setup
 
-You need [Go](https://go.dev/dl/) 1.27 or later and
+You need [Go](https://go.dev/dl/) 1.27.4 or later and
 [golangci-lint](https://golangci-lint.run/) v2.
 
 ```sh
