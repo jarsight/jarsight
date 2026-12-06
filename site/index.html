@@ -3,9 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jarsight — vulnerability scanner for Android apps</title>
-  <meta name="description" content="Open source vulnerability scanner for Android apps: libraries and versions, known vulnerabilities, insecure manifest settings, hard-coded secrets and tracking SDKs.">
+  <title>Jarsight — open source APK scanner: SBOM and vulnerabilities for Android apps</title>
+  <meta name="description" content="Open source APK scanner for CI pipelines. Builds an SBOM of the libraries inside an Android app and checks them for known vulnerabilities. It also flags insecure manifest settings, hard-coded secrets and tracking SDKs. Single binary, SARIF and CycloneDX output.">
+  <link rel="canonical" href="https://jarsight.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jarsight">
+  <meta property="og:url" content="https://jarsight.dev/">
+  <meta property="og:title" content="Jarsight — open source APK scanner">
+  <meta property="og:description" content="See what's inside the jar: libraries, known vulnerabilities, manifest issues, secrets and trackers in Android apps. SBOM, SARIF and CI-ready.">
+  <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#071811">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Jarsight",
+    "url": "https://jarsight.dev/",
+    "description": "Open source scanner for Android apps (APK): library inventory as a CycloneDX SBOM, known vulnerabilities from OSV.dev, manifest checks, hard-coded secrets and tracking SDKs, with SARIF output for CI pipelines.",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Linux, macOS, Windows",
+    "softwareVersion": "0.1.0-alpha.1",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "codeRepository": "https://github.com/jarsight/jarsight",
+    "downloadUrl": "https://github.com/jarsight/jarsight/releases",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+  }
+  </script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -17,6 +40,7 @@
     <nav>
       <a href="#how">How it works</a>
       <a href="#usage">Usage</a>
+      <a href="#fit">Where it fits</a>
       <a href="https://github.com/jarsight/jarsight">GitHub</a>
       <a class="version" href="https://github.com/jarsight/jarsight/releases" title="Latest release">v0.1.0-alpha.1</a>
     </nav>
@@ -232,6 +256,32 @@
           <li class="o4"><span class="fmt">json</span><p>Everything in one file, for your own scripts.</p></li>
           <li class="o5"><span class="fmt">--exit-code</span><p>Fail a CI job when findings reach <code>--severity</code>.</p></li>
         </ol>
+      </div>
+    </section>
+
+    <!-- Where it fits -->
+    <section class="wrap" id="fit">
+      <h2>Where it fits</h2>
+      <p class="sub">Jarsight does one job: software composition analysis for compiled Android apps, the way
+        Trivy does it for container images. It is meant to run on every build, not to replace a full audit.</p>
+      <div class="goals fit">
+        <div>
+          <h3>In your pipeline</h3>
+          <p>A single static binary with no runtime, server or account. A typical APK takes about a second.
+            Results go to GitHub code scanning (SARIF), Dependency-Track (CycloneDX SBOM) or a failing exit code.</p>
+        </div>
+        <div>
+          <h3>Next to MobSF</h3>
+          <p><a href="https://github.com/MobSF/Mobile-Security-Framework-MobSF">MobSF</a> is the reference
+            for in-depth audits: decompiled code review, iOS apps and dynamic analysis. Jarsight is smaller and
+            narrower. It answers which libraries and versions ship in the app and which of them are vulnerable,
+            in a form that CI and SBOM tools understand.</p>
+        </div>
+        <div>
+          <h3>On any APK</h3>
+          <p>It works on the release APK itself, after minification, so auditors can check third-party
+            apps and teams can check what their build really contains, not only what Gradle declared.</p>
+        </div>
       </div>
     </section>
 
