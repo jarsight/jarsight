@@ -93,6 +93,9 @@ func appComponent(t *finding.Target) *cdx.Component {
 	add("versionCode", t.VersionCode)
 	add("minSdk", strconv.Itoa(t.MinSDK))
 	add("targetSdk", strconv.Itoa(t.TargetSDK))
+	for _, f := range t.Frameworks {
+		add("framework", f.Name)
+	}
 	if len(props) > 0 {
 		c.Properties = &props
 	}

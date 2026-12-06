@@ -196,6 +196,29 @@ content or file name, with the patterns of [Retire.js](https://github.com/Retire
 and reads the Cordova plugins and their exact versions from
 `assets/www/cordova_plugins.js`.
 
+In Cordova apps it also checks the allow list and preferences in
+`config.xml` (found through `resources.arsc` when resource paths are
+obfuscated):
+
+| Rule | Finding |
+|---|---|
+| `JRS-CORDOVA-001` | WebView can navigate to any site (`<allow-navigation>` matching every host), giving any page access to the Cordova plugins |
+| `JRS-CORDOVA-002` | Network requests allowed to any origin (`<access origin="*">`, part of the default template, so LOW) |
+| `JRS-CORDOVA-003` | Any URL can be opened in other apps (`<allow-intent href="*">`) |
+| `JRS-CORDOVA-004` | Pages served from `file://` (`AndroidInsecureFileModeEnabled`) |
+| `JRS-CORDOVA-005` | WebView can navigate to a cleartext `http://` site |
+
+### Frameworks
+
+Every report lists the cross-platform frameworks and engines found in the
+app: Flutter, React Native, Capacitor, Cordova, .NET (Xamarin / MAUI), Unity,
+NativeScript, Qt or Godot. They are recognized from files the framework ships
+in every APK (e.g. `libflutter.so`, `assets/index.android.bundle`). A
+framework may be what the app is built with or come with an embedded SDK:
+for example, the Jitsi Meet SDK brings React Native into native apps. They are
+shown in the table header, in the JSON and SARIF `target`, and as a
+`jarsight:android:framework` property in CycloneDX.
+
 ### Vulnerabilities
 
 Known vulnerabilities of Maven libraries and Cordova plugins (npm packages),

@@ -92,6 +92,13 @@ func writeTarget(t *tableWriter, tg *finding.Target) {
 		}
 		t.printf("Package: %s\n", strings.Join(parts, " · "))
 	}
+	if len(tg.Frameworks) > 0 {
+		names := make([]string, len(tg.Frameworks))
+		for i, f := range tg.Frameworks {
+			names[i] = clean(f.Name)
+		}
+		t.printf("Frameworks: %s\n", strings.Join(names, ", "))
+	}
 	t.printf("SHA-256: %s (%d bytes)\n", tg.SHA256, tg.Size)
 }
 

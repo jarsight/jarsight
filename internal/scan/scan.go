@@ -11,6 +11,7 @@ import (
 
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/finding"
+	"github.com/jarsight/jarsight/internal/framework"
 	"github.com/jarsight/jarsight/internal/inventory"
 	"github.com/jarsight/jarsight/internal/jslibs"
 	"github.com/jarsight/jarsight/internal/manifest"
@@ -82,6 +83,14 @@ func Run(ctx context.Context, path string, opts Options) (*finding.Result, error
 			t.MinSDK, t.TargetSDK = m.Manifest.MinSDK, m.Manifest.TargetSDK
 			res.Findings = append(res.Findings, m.Findings...)
 			res.Warnings = append(res.Warnings, m.Warnings...)
+		}
+	})
+	analyzer("framework", func() func() {
+		fw := framework.Analyze(pkg)
+		return func() {
+			res.Target.Frameworks = fw.Frameworks
+			res.Findings = append(res.Findings, fw.Findings...)
+			res.Warnings = append(res.Warnings, fw.Warnings...)
 		}
 	})
 	analyzer("inventory", func() func() {

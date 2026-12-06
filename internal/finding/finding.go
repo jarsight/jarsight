@@ -15,6 +15,9 @@ const (
 	CategoryVulnerability Category = "vulnerability"
 	CategorySecret        Category = "secret"
 	CategoryTracker       Category = "tracker"
+	// CategoryConfiguration covers configuration files other than the
+	// manifest, such as Cordova's config.xml.
+	CategoryConfiguration Category = "configuration"
 )
 
 // Location points to where a finding was observed inside the scanned package.
@@ -116,6 +119,19 @@ type Target struct {
 	VersionCode string `json:"versionCode,omitempty"`
 	MinSDK      int    `json:"minSdk,omitempty"`
 	TargetSDK   int    `json:"targetSdk,omitempty"`
+	// Frameworks lists the cross-platform frameworks and engines found in
+	// the app (Flutter, React Native, Cordova...): what it is built with,
+	// or what an embedded SDK brings (e.g. React Native inside the Jitsi
+	// Meet SDK). Empty when none is recognized.
+	Frameworks []Framework `json:"frameworks,omitempty"`
+}
+
+// Framework is a technology the app is built with.
+type Framework struct {
+	// Name is the framework's name, e.g. "Flutter".
+	Name string `json:"name"`
+	// Evidence is the file inside the package that identifies it.
+	Evidence string `json:"evidence"`
 }
 
 // Warning is an anomaly met during the scan that is not a security finding

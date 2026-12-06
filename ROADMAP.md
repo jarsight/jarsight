@@ -18,19 +18,11 @@ access with `--offline`, and only data and code under permissive licenses
   vulnerabilities, Cordova plugins looked up in OSV.dev as npm packages.
 - GitHub Action ([`jarsight/action`](https://github.com/jarsight/action)):
   code scanning upload, CycloneDX SBOM and a fail-on threshold.
+- Cordova `config.xml` checks (allow list, insecure file mode) and the
+  frameworks found in the app (Flutter, React Native, Cordova, .NET, Unity...)
+  in every report.
 
 ## Next
-
-### Cordova configuration
-
-Check `res/xml/config.xml` for `<access origin="*">` and wildcard
-`<allow-navigation>` / `<allow-intent>` entries, which let the WebView load
-or reach any site.
-
-### App framework in the report
-
-Show which technology the app is built with (native, Cordova, Capacitor,
-Flutter, React Native, Xamarin/.NET MAUI, Unity...) in every output format.
 
 ### APK signature
 

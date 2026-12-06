@@ -12,6 +12,14 @@ versions may contain breaking changes).
 - GitHub Action: [`jarsight/action@v1`](https://github.com/jarsight/action)
   scans an APK in a workflow, uploads the SARIF report to code scanning and
   can fail the build on a severity threshold.
+- Cordova `config.xml` checks: navigation to any site (`JRS-CORDOVA-001`),
+  any network origin (`JRS-CORDOVA-002`), any intent URL (`JRS-CORDOVA-003`),
+  `file://` mode (`JRS-CORDOVA-004`) and cleartext navigation
+  (`JRS-CORDOVA-005`).
+- Reports list the cross-platform frameworks and engines found in the app
+  (Flutter, React Native, Capacitor, Cordova, .NET, Unity, NativeScript, Qt,
+  Godot), whether the app is built with them or an embedded SDK brings them: `target.frameworks` in JSON
+  and SARIF, a `jarsight:android:framework` property in CycloneDX.
 - `go run ./tools/demo-apk` writes a small synthetic app with known problems,
   for demos and integration tests.
 
