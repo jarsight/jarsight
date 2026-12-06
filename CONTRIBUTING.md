@@ -33,6 +33,7 @@ You need [Go](https://go.dev/dl/) 1.27 or later and
 ```sh
 make build    # build ./jarsight
 make check    # go vet, golangci-lint, tests with the race detector, license notices
+make vulncheck # govulncheck: known vulnerabilities in reachable code (network)
 make fmt      # format the code
 ```
 
@@ -126,7 +127,8 @@ HTML and CSS: no JavaScript, cookies, analytics or third-party resources.
 ## Continuous integration
 
 Every push to `main` and every pull request runs the checks of `make check`
-on GitHub Actions (`.github/workflows/ci.yml`). Actions are pinned to commit
+and govulncheck on GitHub Actions (`.github/workflows/ci.yml`); govulncheck
+also runs every week and before each release. Actions are pinned to commit
 hashes; Dependabot proposes updates for them, the Go modules and the Docker
 base images.
 

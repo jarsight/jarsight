@@ -39,6 +39,10 @@ jobs:
       - name: Test
         run: go test ./...
 
+      # Do not release with a known vulnerability in reachable code.
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
       - name: Release notes from CHANGELOG.md
         env:
           TAG: ${{ github.ref_name }}

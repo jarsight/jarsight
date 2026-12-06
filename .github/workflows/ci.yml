@@ -1,5 +1,5 @@
 # Runs the same checks as `make check` on every push to main and every
-# pull request. Actions are pinned to commit hashes; Dependabot keeps them
+# pull request, and govulncheck also once a week. Actions are pinned to commit hashes; Dependabot keeps them
 # up to date.
 name: CI
 
@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly, for vulnerabilities published while the code does not change.
+  schedule:
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
@@ -47,3 +50,20 @@ jobs:
 
       - name: Build
         run: CGO_ENABLED=0 go build -trimpath ./cmd/jarsight
+
+  vulncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # Known vulnerabilities in the Go toolchain and the modules, reported
+      # only when the vulnerable code is reachable from Jarsight.
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
