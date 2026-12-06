@@ -11,6 +11,8 @@ package arsc
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/jarsight/jarsight/internal/android"
 )
@@ -316,10 +318,11 @@ func (t *Table) Name(id uint32) string {
 }
 
 // ForEachString calls fn for every resource whose value is a string, with
-// its ID and "type/name" ("" if unknown), in no particular order.
+// its ID and "type/name" ("" if unknown), in resource ID order, so that
+// reports do not change from one run to the next.
 func (t *Table) ForEachString(fn func(id uint32, name, s string)) {
-	for id, v := range t.values {
-		if v.v.Type == android.TypeString {
+	for _, id := range slices.Sorted(maps.Keys(t.values)) {
+		if v := t.values[id]; v.v.Type == android.TypeString {
 			fn(id, t.names[id], v.v.Str)
 		}
 	}

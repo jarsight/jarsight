@@ -3,6 +3,8 @@ package arsc
 import (
 	"encoding/binary"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -239,4 +241,20 @@ func FuzzParse(f *testing.F) {
 			t.Fatalf("%d warnings", len(table.Warnings))
 		}
 	})
+}
+
+func TestForEachStringOrder(t *testing.T) {
+	tbl := apkgen.NewTable("com.example.app")
+	for i := range 50 {
+		tbl.Add("string", fmt.Sprintf("s%02d", i), apkgen.StrValue("same value"))
+	}
+	table, err := Parse(tbl.Encode(apkgen.TableOptions{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []uint32
+	table.ForEachString(func(id uint32, _, _ string) { ids = append(ids, id) })
+	if len(ids) != 50 || !slices.IsSorted(ids) {
+		t.Errorf("ForEachString order = %#x, want 50 IDs in order", ids)
+	}
 }
