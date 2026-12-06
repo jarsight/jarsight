@@ -225,8 +225,9 @@ following the network security configuration as Android does (most specific
 
 Libraries are full of `http://` links that are never fetched, so these are
 left out: links in string resources and other assets (opened in a browser),
-local and reserved addresses, XML namespaces, schemas and licenses, and
-documentation sites that libraries mention in their messages. Some reported
+links in JavaScript comments, local and reserved addresses, XML namespaces,
+schemas, specifications, licenses, app store pages, and documentation sites
+that libraries mention in their messages. Some reported
 URLs may still be unused: check where they are used.
 
 ### Native libraries

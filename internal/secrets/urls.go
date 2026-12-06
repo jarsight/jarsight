@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"net/netip"
 	"path"
+	"sort"
 	"strings"
 )
 
@@ -43,20 +44,33 @@ func webCode(name string) bool {
 	return false
 }
 
-// findURLs records the http:// URLs in str.
+// findURLs records the http:// URLs in str. In web code, URLs in comments
+// (license headers, credits) are left out.
 func (s *scanner) findURLs(str []byte, path, detail string) {
+	if !bytes.Contains(str, httpPrefix) {
+		return
+	}
+	var comments *jsComments
+	if webCode(path) {
+		comments = newJSComments(str)
+	}
+	off := 0
 	for {
-		i := bytes.Index(str, httpPrefix)
+		i := bytes.Index(str[off:], httpPrefix)
 		if i < 0 {
 			return
 		}
-		str = str[i+len(httpPrefix):]
-		end := 0
+		at := off + i
+		off = at + len(httpPrefix)
+		end := off
 		for end < len(str) && urlByte(str[end]) {
 			end++
 		}
-		rest := string(str[:end])
-		str = str[end:]
+		rest := string(str[off:end])
+		off = end
+		if comments.contains(str, at) {
+			continue
+		}
 		host, ok := urlHost(rest)
 		if !ok {
 			continue
@@ -75,6 +89,89 @@ func (s *scanner) findURLs(str []byte, path, detail string) {
 		u := &URL{URL: full, Host: host, Path: path, Detail: detail, Count: 1}
 		s.urls[host] = u
 		s.urlOrder = append(s.urlOrder, u)
+	}
+}
+
+// jsComments locates the comments of JavaScript (or HTML with scripts)
+// well enough to skip the URLs in license headers and credits, without
+// parsing: block comments open with "/*" at the start of a line or after
+// ";", "{", "}" or ")" (not "image/*" in a string), and line comments
+// start with "//" at the start of a line or after a space.
+type jsComments struct {
+	opens, closes []int
+}
+
+func newJSComments(b []byte) *jsComments {
+	c := &jsComments{}
+	for i := 0; ; {
+		j := bytes.Index(b[i:], []byte("/*"))
+		if j < 0 {
+			break
+		}
+		if p := i + j; commentStart(b, p) {
+			c.opens = append(c.opens, p)
+		}
+		i += j + 2
+	}
+	if len(c.opens) == 0 {
+		return c
+	}
+	for i := 0; ; {
+		j := bytes.Index(b[i:], []byte("*/"))
+		if j < 0 {
+			break
+		}
+		c.closes = append(c.closes, i+j)
+		i += j + 2
+	}
+	return c
+}
+
+// commentStart reports whether a comment marker at p starts a comment:
+// at the start of a line or of b, after blanks, or after ";{}),".
+func commentStart(b []byte, p int) bool {
+	for p--; p >= 0; p-- {
+		switch b[p] {
+		case ' ', '\t':
+			continue
+		case '\n', '\r', ';', '{', '}', ')', ',':
+			return true
+		}
+		return false
+	}
+	return true
+}
+
+// maxLineBack bounds how far back a line comment is looked for.
+const maxLineBack = 512
+
+// contains reports whether offset p of b is in a comment. A nil
+// jsComments contains nothing.
+func (c *jsComments) contains(b []byte, p int) bool {
+	if c == nil {
+		return false
+	}
+	if n := sort.SearchInts(c.opens, p); n > 0 {
+		open := c.opens[n-1]
+		// The first "*/" after the opening closes the comment.
+		k := sort.SearchInts(c.closes, open+2)
+		if k == len(c.closes) || c.closes[k] >= p {
+			return true
+		}
+	}
+	line := b[max(p-maxLineBack, 0):p]
+	if k := bytes.LastIndexAny(line, "\n\r"); k >= 0 {
+		line = line[k+1:]
+	}
+	for i := 0; ; {
+		j := bytes.Index(line[i:], []byte("//"))
+		if j < 0 {
+			return false
+		}
+		if q := i + j; q == 0 || line[q-1] == ' ' || line[q-1] == '\t' {
+			return true
+		}
+		i += j + 2
 	}
 }
 

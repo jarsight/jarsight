@@ -1,6 +1,7 @@
 package secrets
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -75,4 +76,39 @@ func FuzzFindURLs(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestURLsInComments(t *testing.T) {
+	const js = `/*!
+ * EventEmitter v4 - http://licence.example.org/
+ */
+var a = "image/*", b = 'http://api.acme.net/v1';
+/*! Bundled license information:
+  (*!
+  Copyright (c) Someone (http://author.example.com)
+  *)
+*/
+fetch("http://cdn.acme.net/x", {headers: {Accept: "*/*"}}); // see http://docs.example.net
+x = 1; /* http://inline.example.net */ y("http://after.acme.net");
+  // http://line.example.net
+z("http://ws.acme.net//path")`
+	for _, tt := range []struct {
+		path string
+		want []string
+	}{
+		{"assets/www/app.js", []string{"api.acme.net", "cdn.acme.net", "after.acme.net", "ws.acme.net"}},
+		// Comments are only recognized in web code.
+		{"classes.dex", []string{"licence.example.org", "api.acme.net", "author.example.com", "cdn.acme.net",
+			"docs.example.net", "inline.example.net", "after.acme.net", "line.example.net", "ws.acme.net"}},
+	} {
+		s := &scanner{urls: map[string]*URL{}}
+		s.findURLs([]byte(js), tt.path, "")
+		var got []string
+		for _, u := range s.urlOrder {
+			got = append(got, u.Host)
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: hosts %q, want %q", tt.path, got, tt.want)
+		}
+	}
 }

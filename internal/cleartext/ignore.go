@@ -42,9 +42,9 @@ func ignored(host, url string) bool {
 // by VPNs such as Tailscale: not reachable from the Internet.
 var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
 
-// reNonNetworkPath matches the paths of namespace URIs, schemas, DTDs
-// and licenses.
-var reNonNetworkPath = regexp.MustCompile(`(?i)(^/ns(/|$)|/ns/|/xmlns|/schemas?(/|$|[.#-])|\.(dtd|xsd|rng)\b|/dtds?/|^/(19|20)\d\d/|/licen[cs]es?(/|$|[.#-])|^/tr/|/namespaces?(/|$))`)
+// reNonNetworkPath matches the paths of namespace URIs, schemas, DTDs,
+// specifications, licenses and app store links (which open in the store).
+var reNonNetworkPath = regexp.MustCompile(`(?i)(^/ns(/|$)|/ns/|/xmlns|/schemas?(/|$|[.#-])|\.(dtd|xsd|rng)\b|/dtds?/|^/(19|20)\d\d/|/licen[cs]es?(/|$|[.#-])|^/tr/|/namespaces?(/|$)|/specs?/|^/gp/mas/)`)
 
 // reservedSuffixes are names that never reach the Internet (RFC 2606,
 // RFC 6761, RFC 6762) or are used on local networks.
@@ -74,9 +74,13 @@ var ignoredHosts = map[string]bool{
 	// Licenses and projects.
 	"apache.org": true, "gnu.org": true, "fsf.org": true, "opensource.org": true,
 	"creativecommons.org": true, "opendatacommons.org": true, "mozilla.org": true, "freetype.org": true,
+	"unlicense.org": true,
+	// App store pages, opened in the store app or a browser.
+	"play.google.com": true, "market.android.com": true,
 	// Documentation, questions, issue trackers and short links in messages.
 	"slf4j.org": true, "logback.qos.ch": true, "stackoverflow.com": true, "stackexchange.com": true,
 	"wikipedia.org": true, "crbug.com": true, "fb.me": true, "g.co": true, "goo.gl": true, "bit.ly": true,
+	"youtu.be":              true,
 	"developer.android.com": true, "code.google.com": true, "groups.google.com": true,
 	"msdn.microsoft.com": true, "technet.microsoft.com": true, "jsfiddle.net": true,
 	"github.com": true, "github.io": true, "sourceforge.net": true, "freemarker.org": true,
@@ -87,6 +91,7 @@ var ignoredHosts = map[string]bool{
 	"boost.org": true, "pugixml.org": true, "icu-project.org": true, "daemonology.net": true,
 	"g-truc.net": true, "oss.sgi.com": true, "alioth.debian.org": true, "khmeros.info": true,
 	"droidfonts.com": true, "dejavu-fonts.org": true, "evericons.com": true, "summernote.org": true,
+	"jcraft.com": true, "psdev.de": true,
 	// Java property names in the form of URLs.
 	"javax.xml.xmlconstants": true,
 }

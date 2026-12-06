@@ -28,6 +28,12 @@ func TestIgnored(t *testing.T) {
 		{"http://acme.net/dtd/doc.dtd", true},
 		{"http://acme.net/2005/Atom", true},
 		{"http://acme.net/licenses/LICENSE-2.0", true},
+		{"http://openid.net/specs/connect/1.0/issuer", true},
+		{"http://play.google.com/store/apps/details?id=x", true},
+		{"http://www.amazon.com/gp/mas/dl/android?p=x", true},
+		{"http://www.amazon.com/gp/product/x", false},
+		{"http://acme.net/inspector/x", false}, // "spec" only as a path segment
+		{"http://unlicense.org/", true},
 		{"http://notgithub.com/x", false}, // not a subdomain of github.com
 	}
 	for _, tt := range tests {

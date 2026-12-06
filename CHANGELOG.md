@@ -30,7 +30,9 @@ versions may contain breaking changes).
   before despite the extra rules.
 - Cleartext URLs (`JRS-NETWORK-001`): hosts of `http://` URLs in the app's
   code that its network security policy lets it reach without encryption.
-  Namespaces, schemas, licenses and documentation links are left out.
+  Namespaces, schemas, specifications, licenses, documentation and app store
+  links, and URLs in JavaScript comments (license headers, credits) are left
+  out.
 - Native libraries are checked for exploit mitigations, as checksec does:
   executable stack (`JRS-NATIVE-001`), writable and executable segments
   (`JRS-NATIVE-002`), text relocations (`JRS-NATIVE-003`), RELRO
