@@ -445,6 +445,7 @@ Jarsight is a static analyzer. In particular:
 | Data transmitted by trackers ([`data/tweasel-trackers.json`](data/tweasel-trackers.json)) | [tweasel TrackHAR](https://github.com/tweaselORG/TrackHAR) | CC0 1.0 |
 | JavaScript library patterns and their vulnerabilities ([`data/retire-jslibs.json`](data/retire-jslibs.json)) | [Retire.js](https://github.com/RetireJS/retire.js), Copyright 2018 Erlend Oftedal | [Apache-2.0](data/LICENSE-retirejs.md) |
 | Secret patterns imported from gitleaks ([`data/secrets-gitleaks.json`](data/secrets-gitleaks.json)) | [gitleaks](https://github.com/gitleaks/gitleaks), Copyright (c) 2019 Zachary Rice | [MIT](data/LICENSE-gitleaks.md) |
+| OWASP MASVS, MASWE and MASTG identifiers on findings and rules (IDs and links only; no text is copied) | [OWASP Mobile Application Security](https://mas.owasp.org) | The MAS documents are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Vulnerabilities (queried at scan time, not bundled) | [OSV.dev](https://osv.dev), mostly from the [GitHub Advisory Database](https://github.com/github/advisory-database) | CC-BY 4.0 for the GitHub Advisory Database; other sources under their own terms |
 
 Tracker signatures from the Exodus Privacy tracker database

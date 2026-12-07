@@ -30,6 +30,11 @@ binary are in THIRD_PARTY_NOTICES.md.
   Copyright (c) 2019 Zachary Rice, licensed under the MIT License. See
   data/LICENSE-gitleaks.md.
 
+- Findings and the rules documentation refer to the OWASP Mobile
+  Application Security project (https://mas.owasp.org) by the identifiers of
+  its MASVS controls, MASWE weaknesses and MASTG tests, with links to them.
+  No text of these documents (CC BY-SA 4.0) is included.
+
 - github.com/CycloneDX/cyclonedx-go (Apache License 2.0), whose NOTICE
   reads:
 

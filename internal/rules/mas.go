@@ -35,44 +35,44 @@ var masvsControls = map[string]bool{
 // masweGroups gives the MASVS group of the MASWE weaknesses Jarsight
 // reports.
 var masweGroups = map[string]string{
-	"MASWE-0002": "MASVS-STORAGE",    // Sensitive Data Stored Unencrypted Outside of Private Storage
-	"MASWE-0003": "MASVS-STORAGE",    // Cryptographic Keys Stored Outside of Platform Keystore
-	"MASWE-0004": "MASVS-STORAGE",    // Sensitive Data Hardcoded in the App Package
-	"MASWE-0006": "MASVS-STORAGE",    // Sensitive Data Not Excluded From Backup
-	"MASWE-0018": "MASVS-AUTH",       // Lack of Authentication or Authorization on App Components
-	"MASWE-0026": "MASVS-NETWORK",    // Network Traffic Not Encrypted
-	"MASWE-0027": "MASVS-NETWORK",    // Insecure Certificate Validation
-	"MASWE-0029": "MASVS-PLATFORM",   // Insecure Deep Links
-	"MASWE-0034": "MASVS-PLATFORM",   // WebViews Allow Access to Local Resources with Untrusted Content
-	"MASWE-0035": "MASVS-PLATFORM",   // WebViews Loading Untrusted Content
-	"MASWE-0041": "MASVS-CODE",       // Running on a Recent Platform Version Not Ensured
-	"MASWE-0044": "MASVS-CODE",       // Dependencies with Known Vulnerabilities
-	"MASWE-0045": "MASVS-CODE",       // Compiler-Provided Security Features Not Used
-	"MASWE-0056": "MASVS-RESILIENCE", // App Attestation Not Implemented (APK signature tests)
-	"MASWE-0061": "MASVS-RESILIENCE", // Debug Artifacts Not Removed
-	"MASWE-0063": "MASVS-RESILIENCE", // Debug Mechanisms Not Disabled
-	"MASWE-0073": "MASVS-PRIVACY",    // Inadequate Data Collection Declarations
+	"MASWE-0002": "MASVS-STORAGE",
+	"MASWE-0003": "MASVS-STORAGE",
+	"MASWE-0004": "MASVS-STORAGE",
+	"MASWE-0006": "MASVS-STORAGE",
+	"MASWE-0018": "MASVS-AUTH",
+	"MASWE-0026": "MASVS-NETWORK",
+	"MASWE-0027": "MASVS-NETWORK",
+	"MASWE-0029": "MASVS-PLATFORM",
+	"MASWE-0034": "MASVS-PLATFORM",
+	"MASWE-0035": "MASVS-PLATFORM",
+	"MASWE-0041": "MASVS-CODE",
+	"MASWE-0044": "MASVS-CODE",
+	"MASWE-0045": "MASVS-CODE",
+	"MASWE-0056": "MASVS-RESILIENCE",
+	"MASWE-0061": "MASVS-RESILIENCE",
+	"MASWE-0063": "MASVS-RESILIENCE",
+	"MASWE-0073": "MASVS-PRIVACY",
 }
 
 // mastgTests gives the MASVS group of the Android MASTG tests whose
 // checks Jarsight automates.
 var mastgTests = map[string]string{
-	"MASTG-TEST-0212": "MASVS-CRYPTO",     // Use of Hardcoded Cryptographic Keys in Code
-	"MASTG-TEST-0223": "MASVS-CODE",       // Stack Canaries Not Enabled
-	"MASTG-TEST-0224": "MASVS-RESILIENCE", // Usage of Insecure APK Signature Version
-	"MASTG-TEST-0225": "MASVS-RESILIENCE", // Usage of Insecure APK Signature Key Size
-	"MASTG-TEST-0226": "MASVS-RESILIENCE", // Debuggable Flag Enabled in the AndroidManifest
-	"MASTG-TEST-0233": "MASVS-NETWORK",    // Hardcoded HTTP URLs
-	"MASTG-TEST-0235": "MASVS-NETWORK",    // Android App Configurations Allowing Cleartext Traffic
-	"MASTG-TEST-0252": "MASVS-PLATFORM",   // References to Local File Access in WebViews
-	"MASTG-TEST-0262": "MASVS-STORAGE",    // References to Backup Configurations Not Excluding Sensitive Data
-	"MASTG-TEST-0274": "MASVS-CODE",       // Dependencies with Known Vulnerabilities in the App's SBOM
-	"MASTG-TEST-0285": "MASVS-NETWORK",    // Outdated Android Version Allowing Trust in User-Provided CAs
-	"MASTG-TEST-0286": "MASVS-NETWORK",    // Network Security Configuration Allowing Trust in User-Provided CAs
-	"MASTG-TEST-0364": "MASVS-PLATFORM",   // Exported And Unprotected Activities That Expose Sensitive Functionality
-	"MASTG-TEST-0365": "MASVS-PLATFORM",   // Exported And Unprotected Services That Expose Sensitive Functionality
-	"MASTG-TEST-0366": "MASVS-PLATFORM",   // Exported And Unprotected Broadcast Receivers That Expose Sensitive Functionality
-	"MASTG-TEST-0393": "MASVS-PLATFORM",   // Use of Unverified App Links
+	"MASTG-TEST-0212": "MASVS-CRYPTO",
+	"MASTG-TEST-0223": "MASVS-CODE",
+	"MASTG-TEST-0224": "MASVS-RESILIENCE",
+	"MASTG-TEST-0225": "MASVS-RESILIENCE",
+	"MASTG-TEST-0226": "MASVS-RESILIENCE",
+	"MASTG-TEST-0233": "MASVS-NETWORK",
+	"MASTG-TEST-0235": "MASVS-NETWORK",
+	"MASTG-TEST-0252": "MASVS-PLATFORM",
+	"MASTG-TEST-0262": "MASVS-STORAGE",
+	"MASTG-TEST-0274": "MASVS-CODE",
+	"MASTG-TEST-0285": "MASVS-NETWORK",
+	"MASTG-TEST-0286": "MASVS-NETWORK",
+	"MASTG-TEST-0364": "MASVS-PLATFORM",
+	"MASTG-TEST-0365": "MASVS-PLATFORM",
+	"MASTG-TEST-0366": "MASVS-PLATFORM",
+	"MASTG-TEST-0393": "MASVS-PLATFORM",
 }
 
 // vulnerabilityMAS is the mapping of findings of advisories (OSV.dev,
