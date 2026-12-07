@@ -6,8 +6,10 @@ items, open an issue first so we can agree on the approach (see
 [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 Every item follows the project's rules: static analysis only, no network
-access with `--offline`, and only data and code under permissive licenses
-(MIT, BSD, Apache-2.0, ISC, CC0), credited in [NOTICE](NOTICE).
+access with `--offline`, code only under permissive licenses (MIT, BSD,
+Apache-2.0, ISC, CC0), and data under open licenses that allow any use,
+commercial included (also ODbL for the Exodus Privacy trackers and CC BY 4.0
+for OSV.dev advisories), credited in [NOTICE](NOTICE).
 
 ## Done
 
@@ -75,10 +77,11 @@ Android App Bundles (AAB) are already supported.
 
 ### Dynamic analysis
 
-Jarsight stays a static analyzer. Free, open source tools already run apps
-and inspect what they send: [tweasel](https://tweasel.org) captures app
-traffic and identifies the personal data in it, and TrackerControl or
-PCAPdroid show on the phone which servers each app contacts. Rather than
-building another one, the aim is to make Jarsight's static inventory useful
-to them, for example so that traffic can be traced to the SDK and version
-that sent it.
+Jarsight stays a static analyzer: there will be no `jarsight lab`. To run
+an app and see what it does, use existing free, open source tools:
+[MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF) for
+dynamic analysis during an audit (MobSF for the audit, Jarsight in the
+pipeline), and [tweasel](https://tweasel.org) to capture an app's traffic and
+identify the personal data it sends. Jarsight does not include or link to
+their code; the aim is to make its static inventory useful next to them, for
+example so that traffic can be traced to the SDK and version that sent it.
