@@ -71,8 +71,14 @@ CVE-2025-59489.
 iOS apps (IPA). APKs, split APKs, `.apks` / `.xapk` / `.apkm` bundles and
 Android App Bundles (AAB) are already supported.
 
-### Dynamic analysis (`jarsight lab`)
+## Not planned
 
-Run the app in an isolated emulator, capture its traffic and connect it to
-the static inventory: which SDK, at which version, sent which data to which
-server.
+### Dynamic analysis
+
+Jarsight stays a static analyzer. Free, open source tools already run apps
+and inspect what they send: [tweasel](https://tweasel.org) captures app
+traffic and identifies the personal data in it, and TrackerControl or
+PCAPdroid show on the phone which servers each app contacts. Rather than
+building another one, the aim is to make Jarsight's static inventory useful
+to them, for example so that traffic can be traced to the SDK and version
+that sent it.
