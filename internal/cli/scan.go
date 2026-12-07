@@ -4,12 +4,16 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
+	"github.com/jarsight/jarsight/internal/config"
 	"github.com/jarsight/jarsight/internal/finding"
 	"github.com/jarsight/jarsight/internal/report"
 	"github.com/jarsight/jarsight/internal/scan"
@@ -37,6 +41,8 @@ type scanFlags struct {
 	showWarnings   bool
 	ignoreRules    []string
 	mapping        string
+	dbDir          string
+	config         string
 }
 
 // scanConfig is the validated configuration of a scan.
@@ -56,6 +62,13 @@ type scanConfig struct {
 	IgnoreRules []string
 	// Mapping is the app's R8/ProGuard mapping file, "" for none.
 	Mapping string
+	// DBDir is the offline vulnerability database.
+	DBDir string
+	// Config is the configuration file read, "" for none.
+	Config string
+	// Expired are the ignore entries of the configuration file whose
+	// date has passed: their findings are reported again.
+	Expired []config.Ignore
 }
 
 func newScanCommand(info BuildInfo) *cobra.Command {
@@ -70,7 +83,12 @@ from a device with "adb shell pm path"), a file holding them (.apks from
 bundletool, .xapk, .apkm), or an Android App Bundle (.aab).
 
 For obfuscated release builds, give the build's R8 mapping file with
---mapping to recognize renamed classes. App bundles carry their own.`,
+--mapping to recognize renamed classes. App bundles carry their own.
+
+Options can also be kept in .jarsight.yaml in the current directory (or
+the file given with --config); flags take precedence over it. With
+--offline, vulnerabilities are looked up in the database that
+"jarsight db update" downloads.`,
 		Example: `  jarsight scan app.apk
   jarsight scan app-release.aab
   jarsight scan --mapping app/build/outputs/mapping/release/mapping.txt app-release.apk
@@ -79,12 +97,25 @@ For obfuscated release builds, give the build's R8 mapping file with
   jarsight scan --format sarif --output results.sarif app.apk
   jarsight scan --severity high --exit-code 1 app.apk
   jarsight scan --offline --format cyclonedx app.apk
+  jarsight scan --config ci/jarsight.yaml app.apk
   jarsight scan --ignore-rule JRS-MANIFEST-006,CVE-2021-0341 app.apk`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			file, err := loadConfig(cmd, &f)
+			if err != nil {
+				return err
+			}
+			var expired []config.Ignore
+			if file != nil {
+				expired = f.apply(cmd.Flags(), file, time.Now())
+			}
 			cfg, err := f.validate(args...)
 			if err != nil {
 				return err
+			}
+			cfg.Expired = expired
+			if file != nil {
+				cfg.Config = file.Path
 			}
 			return runScan(cmd, cfg, info)
 		},
@@ -100,7 +131,11 @@ For obfuscated release builds, give the build's R8 mapping file with
 	fl.IntVar(&f.exitCode, "exit-code", 0,
 		"exit code to return when findings at or above --severity are reported (default 0: always succeed)")
 	fl.BoolVar(&f.offline, "offline", false,
-		"do not make any network requests (skips the online vulnerability lookup)")
+		"do not make any network requests: look up vulnerabilities in the offline database (see \"jarsight db update\")")
+	fl.StringVar(&f.dbDir, "db-dir", "",
+		"offline vulnerability database directory (default: the user cache directory)")
+	fl.StringVar(&f.config, "config", "",
+		"configuration file (default: .jarsight.yaml in the current directory, if present)")
 	fl.BoolVar(&f.listComponents, "list-components", false,
 		"table format: list every detected component, not just how many there are")
 	fl.BoolVar(&f.showWarnings, "show-warnings", false,
@@ -180,6 +215,7 @@ func (f *scanFlags) validate(targets ...string) (*scanConfig, error) {
 		ShowWarnings:   f.showWarnings,
 		IgnoreRules:    ignore,
 		Mapping:        f.mapping,
+		DBDir:          dbDir(f.dbDir),
 	}, nil
 }
 
@@ -192,6 +228,7 @@ func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
 	opts := scan.Options{
 		Offline: cfg.Offline,
 		Mapping: cfg.Mapping,
+		DBDir:   cfg.DBDir,
 		Vuln: vuln.Options{
 			BaseURL:   os.Getenv("JARSIGHT_OSV_URL"), // e.g. a mirror; empty means api.osv.dev
 			CacheDir:  vuln.DefaultCacheDir(),
@@ -205,7 +242,15 @@ func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
 
 	if len(cfg.IgnoreRules) > 0 {
 		n := res.Ignore(cfg.IgnoreRules)
-		res.Notices = append(res.Notices, fmt.Sprintf("%d findings left out with --ignore-rule %s.", n, strings.Join(cfg.IgnoreRules, ",")))
+		how := "--ignore-rule"
+		if cfg.Config != "" {
+			how = "--ignore-rule and " + filepath.Base(cfg.Config)
+		}
+		res.Notices = append(res.Notices, fmt.Sprintf("%d findings left out with %s %s.", n, how, strings.Join(cfg.IgnoreRules, ",")))
+	}
+	for _, ig := range cfg.Expired {
+		res.Warnings = append(res.Warnings, finding.Warning{Path: filepath.Base(cfg.Config), Message: fmt.Sprintf(
+			"the ignore entry for %s expired on %s: its findings are reported again", ig.ID, ig.Expires.Format(time.DateOnly))})
 	}
 
 	w := cmd.OutOrStdout()
@@ -232,6 +277,58 @@ func runScan(cmd *cobra.Command, cfg *scanConfig, info BuildInfo) (err error) {
 		return &ExitError{Code: cfg.ExitCode}
 	}
 	return nil
+}
+
+// loadConfig reads the file given with --config, or .jarsight.yaml in the
+// current directory; nil if there is none.
+func loadConfig(cmd *cobra.Command, f *scanFlags) (*config.File, error) {
+	path := f.config
+	if !cmd.Flags().Changed("config") {
+		path = config.Find(".")
+	}
+	if path == "" {
+		return nil, nil
+	}
+	c, err := config.Load(path)
+	if err != nil {
+		return nil, fmt.Errorf("configuration file: %w", err)
+	}
+	return c, nil
+}
+
+// apply takes the options of the configuration file that were not given
+// as flags, and returns the ignore entries that have expired.
+func (f *scanFlags) apply(fl *pflag.FlagSet, c *config.File, now time.Time) (expired []config.Ignore) {
+	set := func(name string, dst *string, v string) {
+		if v != "" && !fl.Changed(name) {
+			*dst = v
+		}
+	}
+	setBool := func(name string, dst *bool, v *bool) {
+		if v != nil && !fl.Changed(name) {
+			*dst = *v
+		}
+	}
+	set("format", &f.format, c.Format)
+	set("output", &f.output, c.Output)
+	set("severity", &f.severity, c.Severity)
+	set("db-dir", &f.dbDir, c.DBDir)
+	set("mapping", &f.mapping, c.Mapping)
+	setBool("offline", &f.offline, c.Offline)
+	setBool("list-components", &f.listComponents, c.ListComponents)
+	setBool("show-warnings", &f.showWarnings, c.ShowWarnings)
+	if c.ExitCode != nil && !fl.Changed("exit-code") {
+		f.exitCode = *c.ExitCode
+	}
+	// Ignore entries add to --ignore-rule.
+	for _, ig := range c.Ignore {
+		if ig.Expired(now) {
+			expired = append(expired, ig)
+		} else if !slices.Contains(f.ignoreRules, ig.ID) {
+			f.ignoreRules = append(f.ignoreRules, ig.ID)
+		}
+	}
+	return expired
 }
 
 // useColor reports whether w is an interactive terminal that should get

@@ -5,9 +5,11 @@ package scan
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/jarsight/jarsight/internal/apk"
 	"github.com/jarsight/jarsight/internal/cleartext"
@@ -29,8 +31,13 @@ type Options struct {
 	// Limits bounds what is read from the archive; zero fields take the
 	// defaults of apk.DefaultLimits.
 	Limits apk.Limits
-	// Offline skips the vulnerability lookup, the only network access.
+	// Offline makes no network access: vulnerabilities are looked up in
+	// the offline database in DBDir, if there is one.
 	Offline bool
+	// DBDir is the offline vulnerability database ("jarsight db update").
+	DBDir string
+	// Now defaults to time.Now; it dates the offline database.
+	Now func() time.Time
 	// Vuln configures the vulnerability lookup.
 	Vuln vuln.Options
 	// Mapping is the path of the app's R8/ProGuard mapping file
@@ -140,7 +147,9 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 	}
 
 	if opts.Offline {
-		res.Warnings = append(res.Warnings, finding.Warning{Message: "online vulnerability lookup skipped (--offline); only JavaScript libraries were checked, with built-in data"})
+		if err := lookupOffline(res, opts); err != nil {
+			return nil, err
+		}
 	} else {
 		vulns, err := vuln.Lookup(ctx, res.Components, opts.Vuln)
 		if err != nil {
@@ -400,4 +409,42 @@ func dedupWarnings(ws []finding.Warning) []finding.Warning {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Message, b.Message))
 	})
 	return out
+}
+
+// lookupOffline looks up vulnerabilities in the offline database. Without
+// one, the scan goes on with a warning, as before databases existed.
+func lookupOffline(res *finding.Result, opts Options) error {
+	db, err := vuln.OpenDB(opts.DBDir)
+	if errors.Is(err, vuln.ErrNoDB) {
+		res.Warnings = append(res.Warnings, finding.Warning{Message: "vulnerabilities not checked: --offline and no offline " +
+			"database (create one with \"jarsight db update\"); only JavaScript libraries were checked, with built-in data"})
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("offline vulnerability database in %s (run \"jarsight db update\"): %w", opts.DBDir, err)
+	}
+	vulns, missing, err := vuln.LookupDB(db, res.Components)
+	if err != nil {
+		return err
+	}
+	res.Findings = append(res.Findings, vulns...)
+	for _, eco := range missing {
+		what := "Maven libraries"
+		if eco == "npm" {
+			what = "Cordova plugins (npm)"
+		}
+		res.Warnings = append(res.Warnings, finding.Warning{Message: fmt.Sprintf("%s not checked for vulnerabilities: "+
+			"the offline database has no %s data (run \"jarsight db update --ecosystem %s\")", what, eco, eco)})
+	}
+	now := time.Now
+	if opts.Now != nil {
+		now = opts.Now
+	}
+	oldest := db.Info.Oldest()
+	if age := now().Sub(oldest); age > vuln.StaleAfter {
+		res.Warnings = append(res.Warnings, finding.Warning{Message: fmt.Sprintf("the offline vulnerability database is "+
+			"%d days old (run \"jarsight db update\")", int(age.Hours()/24))})
+	}
+	res.Notices = append(res.Notices, vuln.Notice+" Offline database downloaded on "+oldest.Format("2006-01-02")+".")
+	return nil
 }

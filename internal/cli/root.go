@@ -46,6 +46,7 @@ embedded trackers.`,
 	root.SetVersionTemplate(versionText(info))
 
 	root.AddCommand(newScanCommand(info))
+	root.AddCommand(newDBCommand(info))
 	root.AddCommand(newVersionCommand(info))
 	return root
 }

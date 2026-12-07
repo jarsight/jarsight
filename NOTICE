@@ -35,6 +35,13 @@ binary are in THIRD_PARTY_NOTICES.md.
   its MASVS controls, MASWE weaknesses and MASTG tests, with links to them.
   No text of these documents (CC BY-SA 4.0) is included.
 
+- go.yaml.in/yaml/v3 (MIT and Apache License 2.0), whose NOTICE reads:
+
+    Copyright 2011-2016 Canonical Ltd.
+
+- github.com/google/osv-scalibr (Apache License 2.0): version comparison
+  of the OSV ecosystems.
+
 - github.com/CycloneDX/cyclonedx-go (Apache License 2.0), whose NOTICE
   reads:
 

@@ -63,8 +63,8 @@ func TestRun(t *testing.T) {
 		t.Errorf("notices = %q", res.Notices)
 	}
 	// The fixture is not signed.
-	if len(res.Warnings) != 2 || !strings.Contains(res.Warnings[0].Message, "--offline") ||
-		!strings.Contains(res.Warnings[1].Message, "not signed") || res.Target.Signing != nil {
+	if len(res.Warnings) != 2 || !strings.Contains(res.Warnings[0].Message, "not signed") ||
+		!strings.Contains(res.Warnings[1].Message, "--offline and no offline database") || res.Target.Signing != nil {
 		t.Errorf("warnings = %v", res.Warnings)
 	}
 }

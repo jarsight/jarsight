@@ -59,18 +59,7 @@ type osvVuln struct {
 		Type  string `json:"type"`
 		Score string `json:"score"`
 	} `json:"severity,omitempty"`
-	Affected []struct {
-		Package struct {
-			Ecosystem string `json:"ecosystem"`
-			Name      string `json:"name"`
-		} `json:"package"`
-		Ranges []struct {
-			Type   string `json:"type"`
-			Events []struct {
-				Fixed string `json:"fixed,omitempty"`
-			} `json:"events"`
-		} `json:"ranges,omitempty"`
-	} `json:"affected,omitempty"`
+	Affected   []osvAffected `json:"affected,omitempty"`
 	References []struct {
 		Type string `json:"type"`
 		URL  string `json:"url"`
@@ -79,6 +68,28 @@ type osvVuln struct {
 		Severity string   `json:"severity,omitempty"`
 		CWEIDs   []string `json:"cwe_ids,omitempty"`
 	} `json:"database_specific"`
+}
+
+// osvAffected lists the versions of a package that a record affects.
+type osvAffected struct {
+	Package struct {
+		Ecosystem string `json:"ecosystem"`
+		Name      string `json:"name"`
+	} `json:"package"`
+	Ranges []struct {
+		Type   string     `json:"type"`
+		Events []osvEvent `json:"events"`
+	} `json:"ranges,omitempty"`
+	// Versions lists affected versions explicitly.
+	Versions []string `json:"versions,omitempty"`
+}
+
+// osvEvent is an event of an affected range: exactly one field is set.
+type osvEvent struct {
+	Introduced   string `json:"introduced,omitempty"`
+	Fixed        string `json:"fixed,omitempty"`
+	LastAffected string `json:"last_affected,omitempty"`
+	Limit        string `json:"limit,omitempty"`
 }
 
 // client talks to the OSV API.

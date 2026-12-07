@@ -83,7 +83,7 @@ jarsight scan app.apk                                   # table on the terminal
 jarsight scan -f json -o report.json app.apk            # full machine-readable report
 jarsight scan -f sarif -o jarsight.sarif app.apk         # GitHub code scanning
 jarsight scan -f cyclonedx -o sbom.cdx.json app.apk     # SBOM for Dependency-Track
-jarsight scan --offline app.apk                         # no network access at all
+jarsight db update && jarsight scan --offline app.apk  # local vulnerability database, no network
 jarsight scan --severity high --exit-code 1 app.apk     # fail a CI job on HIGH or CRITICAL
 jarsight scan base.apk split_config.arm64_v8a.apk       # base APK and its splits
 jarsight scan app.apks                                  # bundle: .apks (bundletool), .xapk, .apkm
@@ -149,7 +149,9 @@ It helps with the libraries recognized by their packages and with trackers.
 | `-o`, `--output` | write the report to a file (created with mode 0600) instead of stdout |
 | `-s`, `--severity` | minimum severity to report: `UNKNOWN` (default, everything), `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`; findings at that level **or above** are reported |
 | `--exit-code` | exit code to return when findings at or above `--severity` are reported (default `0`) |
-| `--offline` | skip the vulnerability lookup, the only network access |
+| `--offline` | make no network requests: look up vulnerabilities in the [offline database](#offline-vulnerability-database) |
+| `--db-dir` | directory of the offline database (default: the user cache directory) |
+| `--config` | [configuration file](#configuration-file) (default: `.jarsight.yaml` in the current directory, if present) |
 | `--list-components` | table format: list every detected component (by default the table only counts them) |
 | `--show-warnings` | table format: list the scan warnings (by default the table only counts them) |
 | `--ignore-rule` | leave out the findings of these rule, advisory or CVE IDs once you have reviewed and accepted them, e.g. `--ignore-rule JRS-MANIFEST-006,CVE-2021-0341` (repeatable). The report says how many findings were left out |
@@ -163,8 +165,65 @@ Environment variables:
 | Variable | Meaning |
 |---|---|
 | `NO_COLOR` | disable colors in the table output ([no-color.org](https://no-color.org)) |
-| `JARSIGHT_CACHE_DIR` | where vulnerability records are cached (default: the user cache directory, e.g. `~/.cache/jarsight`) |
+| `JARSIGHT_CACHE_DIR` | where vulnerability records and the offline database are kept (default: the user cache directory, e.g. `~/.cache/jarsight`) |
 | `JARSIGHT_OSV_URL` | base URL of an OSV API mirror (default `https://api.osv.dev`) |
+| `JARSIGHT_OSV_EXPORT_URL` | base URL of a mirror of the OSV.dev data exports, for `jarsight db update` (default `https://osv-vulnerabilities.storage.googleapis.com`) |
+
+### Configuration file
+
+Options that every run of a project shares can live in `.jarsight.yaml`
+(or `.jarsight.yml`) in the directory Jarsight runs from, or in the file
+given with `--config`. Flags given on the command line take precedence over
+the file, and unknown keys are an error, so a typo does not silently drop an
+option. Relative paths are relative to the file.
+
+```yaml
+format: sarif
+output: jarsight.sarif
+severity: high
+exit-code: 1
+offline: true          # use the offline vulnerability database
+db-dir: .jarsight-db   # where "jarsight db update" put it
+mapping: app/build/outputs/mapping/release/mapping.txt
+ignore:
+  - JRS-MANIFEST-008   # an ID alone
+  - id: CVE-2021-0341
+    reason: the vulnerable code is never called, see ticket 42
+    expires: 2027-03-01  # reported again from 2027-03-02
+```
+
+`ignore` entries add to `--ignore-rule`. Give each one a reason, for whoever
+reviews the project next; with `expires`, the finding comes back after that
+day, with a warning, so that accepted risks are reviewed again.
+
+### Offline vulnerability database
+
+`jarsight db update` downloads the vulnerability data of
+[OSV.dev](https://osv.dev) for Maven (about 10 MB, a few seconds) and keeps
+it in the user cache directory. `jarsight scan --offline` then looks up
+vulnerabilities in it without any network access, with the same results as
+the online lookup. Add npm, for the plugins of Cordova apps, with
+`jarsight db update --ecosystem Maven,npm` (about 250 MB to download, 25 MB
+on disk). Later runs of `jarsight db update` refresh the ecosystems already
+there.
+
+```sh
+jarsight db update                 # Maven
+jarsight db status                 # what it holds and how old it is
+jarsight scan --offline app.apk
+```
+
+Scans warn when the database is more than a week old, and when the app has
+Cordova plugins but the database has no npm data. Without a database,
+`--offline` scans go on without checking libraries for vulnerabilities, and
+say so. The database is checked when it is read: a damaged one fails the
+scan. In CI, keep it between runs with your CI's cache (for example
+`actions/cache` on the directory given with `--db-dir`) and update it once a
+day.
+
+The data comes from OSV.dev and is downloaded to your machine, never bundled
+with Jarsight; its sources keep their licenses (CC-BY 4.0 for the GitHub
+Advisory Database), and reports credit them.
 
 ## GitHub Actions
 
@@ -209,9 +268,11 @@ advisory ID). The APK, its package name, its hash, the secrets found in it
 and the rest of the results are **never** sent anywhere. Details are cached
 locally, so repeated scans download only what changed.
 
-With `--offline`, Jarsight makes no network requests at all, and the report
-says that the online vulnerability lookup was skipped. JavaScript libraries
-are still checked, with the Retire.js data built into the binary.
+With `--offline`, Jarsight makes no network requests at all: vulnerabilities
+are looked up in the [offline database](#offline-vulnerability-database),
+whose download (`jarsight db update`) sends nothing about your apps.
+JavaScript libraries are checked with the Retire.js data built into the
+binary in both modes.
 
 If the lookup fails, the scan fails instead of producing a report that looks
 clean; use `--offline` to scan without it.

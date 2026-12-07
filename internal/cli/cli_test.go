@@ -17,6 +17,21 @@ import (
 
 var testInfo = BuildInfo{Version: "1.2.3", Commit: "abc1234", Date: "2026-12-05"}
 
+// TestMain keeps the tests away from the user's cache (OSV records and the
+// offline database).
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "jarsight-cli-test-")
+	if err != nil {
+		panic(err)
+	}
+	if err := os.Setenv("JARSIGHT_CACHE_DIR", dir); err != nil {
+		panic(err)
+	}
+	code := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
+}
+
 // writeTarget creates a dummy file to use as scan target.
 func writeTarget(t *testing.T) string {
 	t.Helper()
@@ -198,7 +213,7 @@ func TestScanOfflineMakesNoRequests(t *testing.T) {
 	if n := requests.Load(); n != 0 {
 		t.Errorf("--offline made %d requests", n)
 	}
-	if !strings.Contains(stdout.String(), "vulnerability lookup skipped (--offline)") || strings.Contains(stdout.String(), "OSV.dev") {
+	if !strings.Contains(stdout.String(), "vulnerabilities not checked: --offline and no offline database") || strings.Contains(stdout.String(), "OSV.dev") {
 		t.Errorf("stdout:\n%s", stdout.String())
 	}
 }

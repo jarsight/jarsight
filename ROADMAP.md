@@ -37,6 +37,9 @@ for OSV.dev advisories), credited in [NOTICE](NOTICE).
   relocations, RELRO and stack canaries.
 - Cleartext URLs that the app's network security policy allows.
 - 88 more secret formats, imported from gitleaks.
+- OWASP MASVS, MASWE and MASTG identifiers on every finding, for audits.
+- Offline vulnerability database (`jarsight db update`, `--offline`) and a
+  configuration file (`.jarsight.yaml`) with reviewed findings that expire.
 
 ## Next
 

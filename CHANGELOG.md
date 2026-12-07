@@ -9,6 +9,18 @@ versions may contain breaking changes).
 
 ### Added
 
+- Offline vulnerability database: `jarsight db update` downloads the OSV.dev
+  data for Maven (and npm with `--ecosystem Maven,npm`) into the user cache
+  directory, and `jarsight scan --offline` looks up vulnerabilities in it
+  with no network access, with the same results as the online lookup.
+  Versions are compared with OSV's own library (osv-scalibr). Scans warn
+  when the database is more than a week old; `jarsight db status` shows its
+  age. `--db-dir` chooses another directory, for CI caches.
+- Configuration file: `.jarsight.yaml` in the current directory, or
+  `--config`, holds the options of `jarsight scan`; flags take precedence.
+  Ignored findings can carry a reason and an expiry date, after which they
+  are reported again with a warning.
+
 - OWASP Mobile Application Security IDs on every finding: the MASVS
   controls it fails, the MASWE weaknesses it is an instance of and, where
   one matches, the MASTG test the rule automates. They appear in JSON
@@ -18,6 +30,8 @@ versions may contain breaking changes).
 
 ### Changed
 
+- `--offline` scans used to skip the vulnerability lookup; they now use the
+  offline database when there is one.
 - JRS-MANIFEST-008 (task hijacking) explains when it is exploitable: it
   needs malware on the device, Android 10 or older and a user who falls for
   a fake screen. It stays LOW.
