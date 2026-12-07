@@ -4,6 +4,14 @@
       <p>Severities follow the criteria in <a href="/docs/severities/">Severities</a>. Some rules report a different
         severity depending on the case, which is listed under the rule. Once you have reviewed a finding and accepted
         it, leave it out of future reports with <code>--ignore-rule &lt;ID&gt;</code>.</p>
+      <p id="owasp-mas">Every rule is mapped to the <a href="https://mas.owasp.org">OWASP Mobile Application Security</a>
+        project: the <a href="https://mas.owasp.org/MASVS/">MASVS</a> controls a finding fails, the
+        <a href="https://mas.owasp.org/MASWE/">MASWE</a> weaknesses it is an instance of and, where one checks the same
+        thing, the <a href="https://mas.owasp.org/MASTG/">MASTG</a> test the rule automates. Reports carry these IDs
+        (<code>mas</code> in JSON, <code>external/owasp-mas/…</code> tags in SARIF), so findings can be sorted by
+        control in a MASVS audit. Jarsight is a static scanner: a clean report covers only the checks listed here and
+        does not mean that a control is met. Vulnerabilities in libraries map to MASVS-CODE-3, MASWE-0044 and
+        MASTG-TEST-0274.</p>
       <p>Vulnerabilities in libraries are not listed here: their IDs are those of the advisories (CVE, GHSA, Retire.js),
         and their severity comes from the advisory. See <a href="/docs/severities/#vulnerabilities">Severities</a>.</p>
       {{- range .Sections}}

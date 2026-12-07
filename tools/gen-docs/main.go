@@ -106,6 +106,7 @@ func generate() (map[string][]byte, error) {
 		"text":     text,
 		"severity": func(s finding.Severity) string { return strings.ToLower(s.String()) },
 		"cwe":      cweURL,
+		"mas":      rules.MASURL,
 		"isLink":   func(s string) bool { return strings.HasPrefix(s, "https://") },
 		"lower":    strings.ToLower,
 	}).ParseFS(files, "templates/*.html")

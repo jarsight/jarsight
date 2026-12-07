@@ -31,7 +31,8 @@ func sample() *finding.Result {
 		},
 		Findings: []finding.Finding{
 			{RuleID: "JRS-A", Category: finding.CategorySecret, Severity: finding.SeverityHigh, Title: "Secret",
-				Location: finding.Location{Path: "classes.dex"}, Evidence: "AKIA…WXYZ", Help: "https://jarsight.dev/docs/rules/#JRS-A"},
+				Location: finding.Location{Path: "classes.dex"}, Evidence: "AKIA…WXYZ", Help: "https://jarsight.dev/docs/rules/#JRS-A",
+				MAS: &finding.MAS{MASVS: []string{"MASVS-STORAGE-1"}, MASWE: []string{"MASWE-0004"}}},
 			{RuleID: "JRS-B", Category: finding.CategoryTracker, Severity: finding.SeverityLow, Title: "Tracker: X",
 				Location: finding.Location{Path: "classes.dex", Detail: "class x.Y"}},
 		},
@@ -50,7 +51,7 @@ func TestTable(t *testing.T) {
 		{"all", finding.SeverityUnknown, true,
 			[]string{"app.apk", "com.example 1.0 (versionCode 3) · minSdk 21 · targetSdk 34", "Splits: 1 (split_config.en.apk)", "Frameworks: Cordova", "Permissions: 3 requested; dangerous: CAMERA; special: SYSTEM_ALERT_WINDOW", "Signed: v2, v3",
 				"Signer: CN=Example (RSA 2048, valid until 2050-01-02)", "Signer SHA-256: " + strings.Repeat("cd", 32), "Findings: 2",
-				"HIGH: 1", "LOW: 1", "Secret", "AKIA…WXYZ", "How to fix: https://jarsight.dev/docs/rules/#JRS-A", "classes.dex › class x.Y", "JRS-B",
+				"HIGH: 1", "LOW: 1", "Secret", "AKIA…WXYZ", "OWASP MAS: MASVS-STORAGE-1, MASWE-0004", "How to fix: https://jarsight.dev/docs/rules/#JRS-A", "classes.dex › class x.Y", "JRS-B",
 				"com.squareup.okhttp3:okhttp", "4.12.0", "classes.dex (dex-string, medium)",
 				"Warnings: 1", "classes2.dex: odd", "Credit: Exodus Privacy"},
 			[]string{"\x1b[", "not shown"}},
@@ -157,6 +158,7 @@ func TestJSON(t *testing.T) {
 	if got.SchemaVersion != SchemaVersion || got.Tool.Name != "jarsight" || got.Tool.Version != "0.1.0" ||
 		got.Target.PackageName != "com.example" || len(got.Components) != 1 ||
 		len(got.Findings) != 1 || got.Findings[0].Severity != finding.SeverityHigh ||
+		got.Findings[0].MAS == nil || got.Findings[0].MAS.MASWE[0] != "MASWE-0004" ||
 		len(got.Warnings) != 1 || len(got.Notices) != 1 {
 		t.Errorf("report = %+v", got)
 	}

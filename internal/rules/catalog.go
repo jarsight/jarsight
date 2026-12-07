@@ -21,6 +21,7 @@ var builtin = []Section{
 		Rules: []Rule{
 			{
 				ID: "JRS-MANIFEST-001", Category: finding.CategoryManifest, Title: "Application is debuggable",
+				MAS:     mas("MASVS-RESILIENCE-4", "MASWE-0063", "MASTG-TEST-0226"),
 				Levels:  always(high),
 				Detects: "`android:debuggable=\"true\"` on the `<application>` element.",
 				Risk: "Anyone with physical or ADB access to a device can attach a debugger to the app, read and change its " +
@@ -34,6 +35,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-002", Category: finding.CategoryManifest, Title: "Application data can be backed up",
+				MAS: mas("MASVS-STORAGE-2", "MASWE-0006", "MASTG-TEST-0262"),
 				Levels: []Level{
 					{medium, "`android:allowBackup=\"true\"` is set explicitly, without backup rules"},
 					{low, "`android:allowBackup` is not set (it defaults to `true`), or backup rules are defined"},
@@ -50,6 +52,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-003", Category: finding.CategoryManifest, Title: "Cleartext traffic permitted",
+				MAS: mas("MASVS-NETWORK-1", "MASWE-0026", "MASTG-TEST-0235"),
 				Levels: []Level{
 					{medium, "cleartext traffic is enabled explicitly for all domains (`android:usesCleartextTraffic=\"true\"` or `cleartextTrafficPermitted=\"true\"` in `base-config`)"},
 					{low, "it is enabled by default (`targetSdkVersion` below 28), or only for some domains"},
@@ -65,6 +68,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-004", Category: finding.CategoryManifest, Title: "Exported component not protected by a permission",
+				MAS: mas("MASVS-PLATFORM-1", "MASWE-0018", "MASTG-TEST-0364 MASTG-TEST-0365 MASTG-TEST-0366"),
 				Levels: []Level{
 					{medium, "a service, broadcast receiver or content provider"},
 					{low, "an activity"},
@@ -84,6 +88,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-005", Category: finding.CategoryManifest, Title: "Supports Android versions older than 7.0",
+				MAS:     mas("MASVS-CODE-1 MASVS-NETWORK-1", "MASWE-0041 MASWE-0027", "MASTG-TEST-0285"),
 				Levels:  always(low),
 				Detects: "`minSdkVersion` below 24.",
 				Risk: "The app can be installed on Android versions that no longer receive security updates, and that " +
@@ -94,6 +99,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-006", Category: finding.CategoryManifest, Title: "User-installed CAs trusted",
+				MAS: mas("MASVS-NETWORK-1", "MASWE-0027", "MASTG-TEST-0286"),
 				Levels: []Level{
 					{high, "the `base-config` of the network security configuration trusts user certificates for every connection"},
 					{medium, "user certificates are trusted by default (`targetSdkVersion` below 24), only for some domains, or by `debug-overrides` in a debuggable build"},
@@ -110,6 +116,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-007", Category: finding.CategoryManifest, Title: "Application is a test build",
+				MAS:     mas("MASVS-RESILIENCE-3", "MASWE-0061", ""),
 				Levels:  always(low),
 				Detects: "`android:testOnly=\"true\"` on the `<application>` element.",
 				Risk: "Android Studio sets it on builds launched from the IDE. A test build is rarely meant to be " +
@@ -121,13 +128,21 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-008", Category: finding.CategoryManifest, Title: "Activities open to task hijacking (StrandHogg)",
+				MAS:    mas("MASVS-CODE-1", "MASWE-0041", ""),
 				Levels: always(low),
 				Detects: "Apps that run on Android 10 or older (`minSdkVersion` below 30) with activities that use " +
 					"`launchMode=\"singleTask\"` or `allowTaskReparenting=\"true\"` and the default task affinity (the " +
 					"package name) or another non-empty one.",
 				Risk: "A malicious app installed on the same device can declare the same task affinity and place its own " +
 					"activity in the app's task. When the user opens the app, they see the attacker's screen, for example " +
-					"a fake login page, instead of the real one. Android 11 closed this; it requires malware on the device.",
+					"a fake login page, instead of the real one.\n\n" +
+					"Disclaimer: this is a hardening issue, reported as LOW, not a remotely exploitable flaw. An attack " +
+					"needs all three: a malicious app already installed on the same device, Android 10 or older (Android " +
+					"11 fixed it in the platform), and a user who falls for the fake screen. Google's guidance names " +
+					"`allowTaskReparenting` and task affinities; `singleTask` activities are included because the " +
+					"published StrandHogg research showed them to be exploitable too. Many apps use `singleTask` on their " +
+					"main activity, so expect this finding often: if the app only supports recent Android versions or you " +
+					"accept the risk, leave it out with `--ignore-rule JRS-MANIFEST-008`.",
 				Fix: "Set `android:taskAffinity=\"\"` on the reported activities, or on the `<application>` element for all " +
 					"of them, unless the app relies on task affinities. Avoid `allowTaskReparenting=\"true\"`.",
 				References: []string{android + "privacy-and-security/risks/strandhogg", android + "guide/topics/manifest/activity-element#aff"},
@@ -135,6 +150,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-009", Category: finding.CategoryManifest, Title: "Opts out of scoped storage",
+				MAS:     mas("MASVS-STORAGE-2", "MASWE-0002", ""),
 				Levels:  always(low),
 				Detects: "`android:requestLegacyExternalStorage=\"true\"` with `targetSdkVersion` 29.",
 				Risk: "On Android 10, the app keeps the old model of shared storage, where files it writes to external " +
@@ -146,6 +162,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-MANIFEST-010", Category: finding.CategoryManifest, Title: "Web links not verified",
+				MAS:    mas("MASVS-PLATFORM-1", "MASWE-0029", "MASTG-TEST-0393"),
 				Levels: always(low),
 				Detects: "Intent filters that open `http` and `https` links for named domains without " +
 					"`android:autoVerify=\"true\"`, in apps that run on Android 11 or older.",
@@ -166,6 +183,7 @@ var builtin = []Section{
 		Rules: []Rule{
 			{
 				ID: "JRS-SIGN-001", Category: finding.CategorySigning, Title: "APK signed with the Android debug certificate",
+				MAS:     mas("MASVS-RESILIENCE-2", "MASWE-0056", ""),
 				Levels:  always(medium),
 				Detects: "APKs signed with the debug certificate Android Studio generates (`CN=Android Debug`).",
 				Risk: "The app is a debug build, not the one meant for users, and the debug key is not protected like a " +
@@ -175,6 +193,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-SIGN-002", Category: finding.CategorySigning, Title: "APK signed only with the v1 (JAR) scheme",
+				MAS:     mas("MASVS-RESILIENCE-2", "MASWE-0056", "MASTG-TEST-0224"),
 				Levels:  always(medium),
 				Detects: "APKs with a v1 (JAR) signature and no v2, v3 or v4 signature.",
 				Risk: "Android 5.0 to 8.0 without the December 2017 patch accept APKs with extra data that the v1 " +
@@ -186,6 +205,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-SIGN-003", Category: finding.CategorySigning, Title: "APK signed with a weak key",
+				MAS: mas("MASVS-RESILIENCE-2", "MASWE-0056", "MASTG-TEST-0225"),
 				Levels: []Level{
 					{high, "an RSA or DSA key under 1024 bits, or an EC key under 224 bits"},
 					{medium, "an RSA or DSA key of 1024 to 2047 bits"},
@@ -200,6 +220,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-SIGN-004", Category: finding.CategorySigning, Title: "v1 signature uses a weak digest",
+				MAS: mas("MASVS-RESILIENCE-2", "MASWE-0056", ""),
 				Levels: []Level{
 					{medium, "MD5"},
 					{low, "SHA-1"},
@@ -213,6 +234,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-SIGN-005", Category: finding.CategorySigning, Title: "Signing certificate has expired",
+				MAS:     mas("MASVS-RESILIENCE-2", "MASWE-0056", ""),
 				Levels:  always(low),
 				Detects: "Signing certificates past their validity date.",
 				Risk: "Android does not check certificate dates when it installs apps, but an expired certificate is a " +
@@ -229,6 +251,7 @@ var builtin = []Section{
 		Rules: []Rule{
 			{
 				ID: "JRS-CORDOVA-001", Category: finding.CategoryConfiguration, Title: "Cordova WebView can navigate to any site",
+				MAS:     mas("MASVS-PLATFORM-2", "MASWE-0035", ""),
 				Levels:  always(high),
 				Detects: "An `<allow-navigation>` entry that matches every host (`*`, `http://*/*`, `https://*/*`).",
 				Risk: "The WebView can load any site in the app's main frame, where pages have access to every Cordova " +
@@ -240,6 +263,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-CORDOVA-002", Category: finding.CategoryConfiguration, Title: "Cordova app can reach any network origin",
+				MAS:     mas("MASVS-PLATFORM-2", "", ""),
 				Levels:  always(low),
 				Detects: "`<access origin=\"*\">`, which the default Cordova template includes.",
 				Risk: "The app's code can send requests to any server. Since cordova-android 4 it no longer controls " +
@@ -250,6 +274,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-CORDOVA-003", Category: finding.CategoryConfiguration, Title: "Cordova app can open any URL in other apps",
+				MAS:     mas("MASVS-PLATFORM-1", "", ""),
 				Levels:  always(low),
 				Detects: "`<allow-intent href=\"*\">`.",
 				Risk: "Any link in the app's pages can launch other apps with arbitrary URLs and schemes, which injected " +
@@ -259,6 +284,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-CORDOVA-004", Category: finding.CategoryConfiguration, Title: "Cordova app loads its pages from file:// URLs",
+				MAS:     mas("MASVS-PLATFORM-2", "MASWE-0034", "MASTG-TEST-0252"),
 				Levels:  always(medium),
 				Detects: "`<preference name=\"AndroidInsecureFileModeEnabled\" value=\"true\">`.",
 				Risk: "Pages served from `file://` run with file access, so a script injected into the app can read local " +
@@ -270,6 +296,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-CORDOVA-005", Category: finding.CategoryConfiguration, Title: "Cordova WebView can navigate to a cleartext site",
+				MAS:     mas("MASVS-NETWORK-1 MASVS-PLATFORM-2", "MASWE-0026", ""),
 				Levels:  always(medium),
 				Detects: "An `<allow-navigation>` entry for an `http://` origin.",
 				Risk: "Pages from that origin travel unencrypted and get access to the Cordova plugins, so anyone on the " +
@@ -287,6 +314,7 @@ var builtin = []Section{
 		Rules: []Rule{
 			{
 				ID: "JRS-NATIVE-001", Category: finding.CategoryNative, Title: "Native libraries with an executable stack",
+				MAS:     mas("MASVS-CODE-4", "MASWE-0045", ""),
 				Levels:  always(medium),
 				Detects: "Libraries whose `PT_GNU_STACK` program header marks the stack executable.",
 				Risk:    "A memory corruption bug in the library becomes easier to exploit: code written to the stack can run.",
@@ -297,6 +325,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-NATIVE-002", Category: finding.CategoryNative, Title: "Native libraries with writable and executable segments",
+				MAS:     mas("MASVS-CODE-4", "MASWE-0045", ""),
 				Levels:  always(medium),
 				Detects: "Libraries with a loadable segment that is both writable and executable (W^X violation).",
 				Risk: "An attacker who can write to memory can write code into that segment and run it, which the " +
@@ -308,6 +337,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-NATIVE-003", Category: finding.CategoryNative, Title: "Native libraries with text relocations",
+				MAS:     mas("MASVS-CODE-4", "MASWE-0045", ""),
 				Levels:  always(medium),
 				Detects: "Libraries with text relocations (`DT_TEXTREL`).",
 				Risk: "The code segment has to be made writable while the library loads. Android refuses to load such " +
@@ -318,6 +348,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-NATIVE-004", Category: finding.CategoryNative, Title: "Native libraries without RELRO",
+				MAS:     mas("MASVS-CODE-4", "MASWE-0045", ""),
 				Levels:  always(low),
 				Detects: "Libraries with relocations and no `PT_GNU_RELRO` segment.",
 				Risk: "The tables of addresses the library uses to call functions stay writable after loading, so a memory " +
@@ -328,6 +359,7 @@ var builtin = []Section{
 			},
 			{
 				ID: "JRS-NATIVE-005", Category: finding.CategoryNative, Title: "Native libraries without stack canaries",
+				MAS:    mas("MASVS-CODE-4", "MASWE-0045", "MASTG-TEST-0223"),
 				Levels: always(low),
 				Detects: "C and C++ libraries that use buffer functions (`strcpy`, `memcpy`, `sprintf`...) and do not " +
 					"import `__stack_chk_fail`. Go, Rust and Dart libraries, and `libc++_shared.so`, are not reported.",
@@ -346,6 +378,7 @@ var builtin = []Section{
 		Rules: []Rule{
 			{
 				ID: "JRS-NETWORK-001", Category: finding.CategoryNetwork, Title: "Cleartext HTTP URLs",
+				MAS:    mas("MASVS-NETWORK-1", "MASWE-0026", "MASTG-TEST-0233"),
 				Levels: always(low),
 				Detects: "Hosts of `http://` URLs in the app's code (DEX, the manifest, and the JavaScript and HTML of " +
 					"hybrid apps) that its network security policy lets it reach without encryption. One finding per " +
@@ -368,6 +401,7 @@ var trackerSection = Section{
 		"(Open Database License), with the data each one sends according to tweasel (CC0).",
 	Rules: []Rule{{
 		ID: trackerPrefix, Category: finding.CategoryTracker, Title: "Tracker",
+		MAS:    mas("MASVS-PRIVACY-3", "MASWE-0073", ""),
 		Levels: always(low),
 		Detects: "A tracking SDK in the app's code. The finding ID is `JRS-TRACKER-` followed by the tracker's " +
 			"number in the Exodus Privacy database, whose page the finding links to.",

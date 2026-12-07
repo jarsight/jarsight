@@ -22,7 +22,8 @@
           <tr><td><code>tool</code></td><td>Name and version of Jarsight.</td></tr>
           <tr><td><code>target</code></td><td>The app: path, SHA-256, size, <code>format</code> (<code>apk</code> or <code>aab</code>), package name, versions, SDK levels, splits or bundle modules, frameworks, permissions, signature, and the R8 <code>mapping</code> used, if any (its ID and whether it was verified against the app).</td></tr>
           <tr><td><code>components</code></td><td>Detected libraries, with version, Package URL, CPE when known, and where each was found (<code>evidence</code>).</td></tr>
-          <tr><td><code>findings</code></td><td>Each finding: <code>ruleId</code>, <code>category</code>, <code>severity</code>, <code>title</code>, <code>description</code>, <code>location</code> (<code>path</code> inside the APK or bundle, <code>detail</code>), <code>evidence</code>, <code>references</code>, <code>help</code> (its documentation), <code>cwe</code>, and <code>vulnerability</code> for vulnerabilities.</td></tr>
+          <tr><td><code>findings</code></td><td>Each finding: <code>ruleId</code>, <code>category</code>, <code>severity</code>, <code>title</code>, <code>description</code>, <code>location</code> (<code>path</code> inside the APK or bundle, <code>detail</code>), <code>evidence</code>, <code>references</code>, <code>help</code> (its documentation), <code>cwe</code>, <code>mas</code> (its OWASP
+            <a href="/docs/rules/#owasp-mas">MASVS, MASWE and MASTG IDs</a>), and <code>vulnerability</code> for vulnerabilities.</td></tr>
           <tr><td><code>warnings</code></td><td>Parts of the app that could not be analyzed, and why.</td></tr>
           <tr><td><code>notices</code></td><td>Attributions the data licenses require; keep them when you republish results.</td></tr>
         </tbody>
@@ -32,7 +33,8 @@
       <p><a href="https://docs.oasis-open.org/sarif/sarif/v2.1.0/">SARIF 2.1.0</a>, the format GitHub code scanning
         reads: upload it to see the findings under <strong>Security → Code scanning</strong>, each with a link to its
         documentation. Results carry stable fingerprints, so an alert keeps its state (dismissed, fixed) across scans,
-        and a <code>security-severity</code> score that GitHub uses to rank them. The
+        a <code>security-severity</code> score that GitHub uses to rank them, and tags with their CWE and OWASP MAS IDs
+        (<code>external/owasp-mas/masvs-network-1</code>). The
         <a href="https://github.com/jarsight/action">GitHub Action</a> uploads it for you.</p>
 
       <h2 id="cyclonedx">cyclonedx</h2>

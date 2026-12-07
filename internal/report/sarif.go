@@ -267,6 +267,11 @@ func newRule(f *finding.Finding) sarifRule {
 		// GitHub's convention for CWE tags.
 		tags = append(tags, "external/cwe/"+strings.ToLower(cwe))
 	}
+	// OWASP MAS IDs (MASVS controls, MASWE weaknesses, MASTG tests), so
+	// that audits can filter results by control.
+	for _, id := range f.MAS.IDs() {
+		tags = append(tags, "external/owasp-mas/"+strings.ToLower(id))
+	}
 	r.Properties = map[string]any{"tags": tags}
 	return r
 }

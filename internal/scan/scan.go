@@ -152,6 +152,7 @@ func Run(ctx context.Context, paths []string, opts Options) (*finding.Result, er
 
 	for i := range res.Findings {
 		res.Findings[i].Help = rules.DocURL(res.Findings[i].RuleID)
+		res.Findings[i].MAS = rules.MAS(&res.Findings[i])
 	}
 	res.Warnings = dedupWarnings(res.Warnings)
 	res.Sort()

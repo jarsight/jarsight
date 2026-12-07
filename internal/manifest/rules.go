@@ -512,7 +512,9 @@ func (c *checker) taskHijacking() {
 		Description: fmt.Sprintf("%s: %s. With a task affinity and %s, Android can place these activities in a task "+
 			"created by another app with the same affinity, which can then show its own screens (e.g. a fake login) "+
 			"in the app's place. Android 11 fixes this in the platform, but minSdkVersion %d lets the app run on "+
-			"older versions. Set android:taskAffinity=\"\" on the application or these activities.",
+			"older versions. Exploiting it needs a malicious app on the same device, Android 10 or older, and a user "+
+			"who falls for the fake screen: a hardening issue, not a remotely exploitable flaw. "+
+			"Set android:taskAffinity=\"\" on the application or these activities.",
 			plural(len(names), "Activity", "Activities"), nameList(names, 5), strings.Join(evidence, " or "), m.MinSDK),
 		Location:   finding.Location{Detail: lineDetail("activity "+names[0], line)},
 		Evidence:   strings.Join(evidence, ", "),

@@ -78,3 +78,53 @@ func TestCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestMAS(t *testing.T) {
+	tests := []struct {
+		name string
+		f    finding.Finding
+		want []string
+	}{
+		{"manifest rule", finding.Finding{RuleID: manifest.RuleDebuggable, Category: finding.CategoryManifest},
+			[]string{"MASVS-RESILIENCE-4", "MASWE-0063", "MASTG-TEST-0226"}},
+		{"tracker", finding.Finding{RuleID: "JRS-TRACKER-42", Category: finding.CategoryTracker},
+			[]string{"MASVS-PRIVACY-3", "MASWE-0073"}},
+		{"secret", finding.Finding{RuleID: "JRS-SECRET-AWS-ACCESS-KEY-ID", Category: finding.CategorySecret},
+			[]string{"MASVS-STORAGE-1", "MASWE-0004"}},
+		{"private key", finding.Finding{RuleID: "JRS-SECRET-PRIVATE-KEY", Category: finding.CategorySecret},
+			[]string{"MASVS-STORAGE-1", "MASVS-CRYPTO-2", "MASWE-0004", "MASWE-0003", "MASTG-TEST-0212"}},
+		{"advisory", finding.Finding{RuleID: "GHSA-xxxx-xxxx-xxxx", Category: finding.CategoryVulnerability},
+			[]string{"MASVS-CODE-3", "MASWE-0044", "MASTG-TEST-0274"}},
+		{"unknown rule", finding.Finding{RuleID: "JRS-NOPE-001", Category: finding.CategoryManifest}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := rules.MAS(&tt.f)
+			if got := m.IDs(); strings.Join(got, " ") != strings.Join(tt.want, " ") {
+				t.Errorf("MAS = %v, want %v", got, tt.want)
+			}
+			if m != nil {
+				// The finding gets its own copy of the catalog's slices.
+				m.MASVS[0] = "changed"
+				if again := rules.MAS(&tt.f); again.MASVS[0] == "changed" {
+					t.Error("MAS shares its slices with the catalog")
+				}
+			}
+		})
+	}
+}
+
+func TestMASURL(t *testing.T) {
+	tests := []struct{ id, want string }{
+		{"MASVS-NETWORK-1", "https://mas.owasp.org/MASVS/controls/MASVS-NETWORK-1/"},
+		{"MASWE-0026", "https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0026/"},
+		{"MASTG-TEST-0235", "https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0235/"},
+		{"MASVS-NETWORK-9", ""},
+		{"MASWE-9999", ""},
+	}
+	for _, tt := range tests {
+		if got := rules.MASURL(tt.id); got != tt.want {
+			t.Errorf("MASURL(%q) = %q, want %q", tt.id, got, tt.want)
+		}
+	}
+}

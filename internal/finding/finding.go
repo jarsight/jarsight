@@ -68,8 +68,38 @@ type Finding struct {
 	Help string `json:"help,omitempty"`
 	// CWE identifiers, e.g. "CWE-489".
 	CWE []string `json:"cwe,omitempty"`
+	// MAS maps the finding to the OWASP Mobile Application Security
+	// standard; nil if it has no mapping.
+	MAS *MAS `json:"mas,omitempty"`
 	// Vulnerability is set only for findings of CategoryVulnerability.
 	Vulnerability *Vulnerability `json:"vulnerability,omitempty"`
+}
+
+// MAS holds the OWASP Mobile Application Security identifiers of a
+// finding (https://mas.owasp.org).
+type MAS struct {
+	// MASVS are the controls of the verification standard the finding
+	// fails, e.g. "MASVS-NETWORK-1".
+	MASVS []string `json:"masvs"`
+	// MASWE are the weaknesses the finding is an instance of, e.g.
+	// "MASWE-0026".
+	MASWE []string `json:"maswe,omitempty"`
+	// MASTG are the tests of the testing guide that the check automates,
+	// e.g. "MASTG-TEST-0235".
+	MASTG []string `json:"mastg,omitempty"`
+}
+
+// Clone returns a deep copy of m.
+func (m MAS) Clone() MAS {
+	return MAS{MASVS: slices.Clone(m.MASVS), MASWE: slices.Clone(m.MASWE), MASTG: slices.Clone(m.MASTG)}
+}
+
+// IDs returns all the identifiers, controls first.
+func (m *MAS) IDs() []string {
+	if m == nil {
+		return nil
+	}
+	return slices.Concat(m.MASVS, m.MASWE, m.MASTG)
 }
 
 // ComponentType classifies an inventory component.

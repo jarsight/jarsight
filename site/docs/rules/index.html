@@ -57,6 +57,14 @@
       <p>Severities follow the criteria in <a href="/docs/severities/">Severities</a>. Some rules report a different
         severity depending on the case, which is listed under the rule. Once you have reviewed a finding and accepted
         it, leave it out of future reports with <code>--ignore-rule &lt;ID&gt;</code>.</p>
+      <p id="owasp-mas">Every rule is mapped to the <a href="https://mas.owasp.org">OWASP Mobile Application Security</a>
+        project: the <a href="https://mas.owasp.org/MASVS/">MASVS</a> controls a finding fails, the
+        <a href="https://mas.owasp.org/MASWE/">MASWE</a> weaknesses it is an instance of and, where one checks the same
+        thing, the <a href="https://mas.owasp.org/MASTG/">MASTG</a> test the rule automates. Reports carry these IDs
+        (<code>mas</code> in JSON, <code>external/owasp-mas/…</code> tags in SARIF), so findings can be sorted by
+        control in a MASVS audit. Jarsight is a static scanner: a clean report covers only the checks listed here and
+        does not mean that a control is met. Vulnerabilities in libraries map to MASVS-CODE-3, MASWE-0044 and
+        MASTG-TEST-0274.</p>
       <p>Vulnerabilities in libraries are not listed here: their IDs are those of the advisories (CVE, GHSA, Retire.js),
         and their severity comes from the advisory. See <a href="/docs/severities/#vulnerabilities">Severities</a>.</p>
       <section class="rule-section" id="manifest">
@@ -74,6 +82,7 @@
           <h4>How to fix it</h4>
           <p>Remove <code>android:debuggable</code> from the manifest and let the build system set it: Gradle makes debug builds debuggable and release builds not. Check that <code>debuggable</code> is not set to <code>true</code> in the <code>release</code> build type.</p>
           <p class="refs"><a href="https://developer.android.com/guide/topics/manifest/application-element#debug">https://developer.android.com/guide/topics/manifest/application-element#debug</a> · <a href="https://cwe.mitre.org/data/definitions/489.html">CWE-489</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-4/">MASVS-RESILIENCE-4</a> · <a href="https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0063/">MASWE-0063</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0226/">MASTG-TEST-0226</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-002">
@@ -89,6 +98,7 @@
           <h4>How to fix it</h4>
           <p>Set <code>android:allowBackup=&#34;false&#34;</code> if the app does not need backups. Otherwise, define which files are backed up with <code>android:dataExtractionRules</code> (Android 12+) and <code>android:fullBackupContent</code>, and leave out tokens, keys and personal data.</p>
           <p class="refs"><a href="https://developer.android.com/guide/topics/data/autobackup">https://developer.android.com/guide/topics/data/autobackup</a> · <a href="https://developer.android.com/guide/topics/manifest/application-element#allowbackup">https://developer.android.com/guide/topics/manifest/application-element#allowbackup</a> · <a href="https://cwe.mitre.org/data/definitions/530.html">CWE-530</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-2/">MASVS-STORAGE-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0006/">MASWE-0006</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-STORAGE/MASTG-TEST-0262/">MASTG-TEST-0262</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-003">
@@ -104,6 +114,7 @@
           <h4>How to fix it</h4>
           <p>Use HTTPS for every connection and block cleartext traffic: set <code>android:usesCleartextTraffic=&#34;false&#34;</code>, or <code>cleartextTrafficPermitted=&#34;false&#34;</code> in the <code>base-config</code> of the network security configuration. If a server cannot use HTTPS, allow cleartext only for its domain in a <code>domain-config</code>.</p>
           <p class="refs"><a href="https://developer.android.com/privacy-and-security/security-config#CleartextTrafficPermitted">https://developer.android.com/privacy-and-security/security-config#CleartextTrafficPermitted</a> · <a href="https://developer.android.com/privacy-and-security/risks/cleartext-communications">https://developer.android.com/privacy-and-security/risks/cleartext-communications</a> · <a href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-NETWORK-1/">MASVS-NETWORK-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0026/">MASWE-0026</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0235/">MASTG-TEST-0235</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-004">
@@ -119,6 +130,7 @@
           <h4>How to fix it</h4>
           <p>Set <code>android:exported=&#34;false&#34;</code> on components that only the app itself uses. For components that other apps must reach, require a permission (<code>android:permission</code>, with <code>protectionLevel=&#34;signature&#34;</code> for your own apps) and validate every input.</p>
           <p class="refs"><a href="https://developer.android.com/privacy-and-security/risks/android-exported">https://developer.android.com/privacy-and-security/risks/android-exported</a> · <a href="https://developer.android.com/guide/topics/manifest/activity-element#exported">https://developer.android.com/guide/topics/manifest/activity-element#exported</a> · <a href="https://cwe.mitre.org/data/definitions/926.html">CWE-926</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-1/">MASVS-PLATFORM-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-AUTH/MASWE-0018/">MASWE-0018</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0364/">MASTG-TEST-0364</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0365/">MASTG-TEST-0365</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0366/">MASTG-TEST-0366</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-005">
@@ -133,6 +145,7 @@
           <h4>How to fix it</h4>
           <p>Raise <code>minSdkVersion</code> when your users allow it. If old versions must stay supported, keep in mind that the platform protects the app less there.</p>
           <p class="refs"><a href="https://developer.android.com/guide/topics/manifest/uses-sdk-element">https://developer.android.com/guide/topics/manifest/uses-sdk-element</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-CODE-1/">MASVS-CODE-1</a> · <a href="https://mas.owasp.org/MASVS/controls/MASVS-NETWORK-1/">MASVS-NETWORK-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-CODE/MASWE-0041/">MASWE-0041</a> · <a href="https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0027/">MASWE-0027</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0285/">MASTG-TEST-0285</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-006">
@@ -148,6 +161,7 @@
           <h4>How to fix it</h4>
           <p>Trust only system certificate authorities: remove <code>&lt;certificates src=&#34;user&#34;/&gt;</code> from the network security configuration, and target API 24 or later. To test with an intercepting proxy, trust user certificates only in <code>debug-overrides</code>, which apply to debuggable builds.</p>
           <p class="refs"><a href="https://developer.android.com/privacy-and-security/security-config#TrustingAdditionalCas">https://developer.android.com/privacy-and-security/security-config#TrustingAdditionalCas</a> · <a href="https://cwe.mitre.org/data/definitions/295.html">CWE-295</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-NETWORK-1/">MASVS-NETWORK-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0027/">MASWE-0027</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0286/">MASTG-TEST-0286</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-007">
@@ -162,6 +176,7 @@
           <h4>How to fix it</h4>
           <p>Distribute builds made with <code>./gradlew assembleRelease</code> (or <code>bundleRelease</code>), not the APK Android Studio installs when you run the app.</p>
           <p class="refs"><a href="https://developer.android.com/guide/topics/manifest/application-element#testOnly">https://developer.android.com/guide/topics/manifest/application-element#testOnly</a> · <a href="https://cwe.mitre.org/data/definitions/489.html">CWE-489</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-3/">MASVS-RESILIENCE-3</a> · <a href="https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0061/">MASWE-0061</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-008">
@@ -172,10 +187,11 @@
           <h4>What it detects</h4>
           <p>Apps that run on Android 10 or older (<code>minSdkVersion</code> below 30) with activities that use <code>launchMode=&#34;singleTask&#34;</code> or <code>allowTaskReparenting=&#34;true&#34;</code> and the default task affinity (the package name) or another non-empty one.</p>
           <h4>Why it matters</h4>
-          <p>A malicious app installed on the same device can declare the same task affinity and place its own activity in the app&#39;s task. When the user opens the app, they see the attacker&#39;s screen, for example a fake login page, instead of the real one. Android 11 closed this; it requires malware on the device.</p>
+          <p>A malicious app installed on the same device can declare the same task affinity and place its own activity in the app&#39;s task. When the user opens the app, they see the attacker&#39;s screen, for example a fake login page, instead of the real one.</p><p>Disclaimer: this is a hardening issue, reported as LOW, not a remotely exploitable flaw. An attack needs all three: a malicious app already installed on the same device, Android 10 or older (Android 11 fixed it in the platform), and a user who falls for the fake screen. Google&#39;s guidance names <code>allowTaskReparenting</code> and task affinities; <code>singleTask</code> activities are included because the published StrandHogg research showed them to be exploitable too. Many apps use <code>singleTask</code> on their main activity, so expect this finding often: if the app only supports recent Android versions or you accept the risk, leave it out with <code>--ignore-rule JRS-MANIFEST-008</code>.</p>
           <h4>How to fix it</h4>
           <p>Set <code>android:taskAffinity=&#34;&#34;</code> on the reported activities, or on the <code>&lt;application&gt;</code> element for all of them, unless the app relies on task affinities. Avoid <code>allowTaskReparenting=&#34;true&#34;</code>.</p>
           <p class="refs"><a href="https://developer.android.com/privacy-and-security/risks/strandhogg">https://developer.android.com/privacy-and-security/risks/strandhogg</a> · <a href="https://developer.android.com/guide/topics/manifest/activity-element#aff">https://developer.android.com/guide/topics/manifest/activity-element#aff</a> · <a href="https://cwe.mitre.org/data/definitions/1021.html">CWE-1021</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-CODE-1/">MASVS-CODE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-CODE/MASWE-0041/">MASWE-0041</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-009">
@@ -190,6 +206,7 @@
           <h4>How to fix it</h4>
           <p>Migrate to scoped storage (app-specific directories, MediaStore, the Storage Access Framework) and remove <code>requestLegacyExternalStorage</code>. Targeting API 30 or later ignores it.</p>
           <p class="refs"><a href="https://developer.android.com/training/data-storage/use-cases#opt-out-in-production-app">https://developer.android.com/training/data-storage/use-cases#opt-out-in-production-app</a> · <a href="https://cwe.mitre.org/data/definitions/276.html">CWE-276</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-2/">MASVS-STORAGE-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0002/">MASWE-0002</a>
 </p>
         </article>
         <article class="rule" id="JRS-MANIFEST-010">
@@ -204,6 +221,7 @@
           <h4>How to fix it</h4>
           <p>Add <code>android:autoVerify=&#34;true&#34;</code> to the intent filter and publish <code>/.well-known/assetlinks.json</code> on each domain. Never send secrets in links that an unverified filter receives.</p>
           <p class="refs"><a href="https://developer.android.com/training/app-links/verify-android-applinks">https://developer.android.com/training/app-links/verify-android-applinks</a> · <a href="https://cwe.mitre.org/data/definitions/939.html">CWE-939</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-1/">MASVS-PLATFORM-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-PLATFORM/MASWE-0029/">MASWE-0029</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0393/">MASTG-TEST-0393</a>
 </p>
         </article>
       </section>
@@ -222,6 +240,7 @@
           <h4>How to fix it</h4>
           <p>Sign releases with your release key, or with Play App Signing, never with <code>debug.keystore</code>.</p>
           <p class="refs"><a href="https://developer.android.com/studio/publish/app-signing">https://developer.android.com/studio/publish/app-signing</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-2/">MASVS-RESILIENCE-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0056/">MASWE-0056</a>
 </p>
         </article>
         <article class="rule" id="JRS-SIGN-002">
@@ -236,6 +255,7 @@
           <h4>How to fix it</h4>
           <p>Sign with the v2 scheme or later: <code>apksigner</code> and the Android Gradle plugin do it by default unless <code>v2SigningEnabled false</code> is set.</p>
           <p class="refs"><a href="https://source.android.com/docs/security/features/apksigning">https://source.android.com/docs/security/features/apksigning</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-13156">https://nvd.nist.gov/vuln/detail/CVE-2017-13156</a> · <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-2/">MASVS-RESILIENCE-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0056/">MASWE-0056</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0224/">MASTG-TEST-0224</a>
 </p>
         </article>
         <article class="rule" id="JRS-SIGN-003">
@@ -251,6 +271,7 @@
           <h4>How to fix it</h4>
           <p>Rotate to a key of at least 2048 bits (RSA) or 256 bits (EC) with APK Signature Scheme v3 key rotation, or with Play App Signing.</p>
           <p class="refs"><a href="https://source.android.com/docs/security/features/apksigning/v3">https://source.android.com/docs/security/features/apksigning/v3</a> · <a href="https://cwe.mitre.org/data/definitions/326.html">CWE-326</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-2/">MASVS-RESILIENCE-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0056/">MASWE-0056</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-RESILIENCE/MASTG-TEST-0225/">MASTG-TEST-0225</a>
 </p>
         </article>
         <article class="rule" id="JRS-SIGN-004">
@@ -266,6 +287,7 @@
           <h4>How to fix it</h4>
           <p>Sign with the v2 scheme or later, whose digests are SHA-256 or stronger.</p>
           <p class="refs"><a href="https://source.android.com/docs/security/features/apksigning">https://source.android.com/docs/security/features/apksigning</a> · <a href="https://cwe.mitre.org/data/definitions/328.html">CWE-328</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-2/">MASVS-RESILIENCE-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0056/">MASWE-0056</a>
 </p>
         </article>
         <article class="rule" id="JRS-SIGN-005">
@@ -280,6 +302,7 @@
           <h4>How to fix it</h4>
           <p>No action is needed for Android itself. For new apps, create keys valid for at least 25 years, as Google Play requires.</p>
           <p class="refs"><a href="https://developer.android.com/studio/publish/app-signing">https://developer.android.com/studio/publish/app-signing</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-RESILIENCE-2/">MASVS-RESILIENCE-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0056/">MASWE-0056</a>
 </p>
         </article>
       </section>
@@ -298,6 +321,7 @@
           <h4>How to fix it</h4>
           <p>List only the origins the app must navigate to in <code>&lt;allow-navigation&gt;</code>, and open other links in the browser (<code>&lt;allow-intent&gt;</code>, or the InAppBrowser plugin, which has no plugin access).</p>
           <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a> · <a href="https://cwe.mitre.org/data/definitions/749.html">CWE-749</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-2/">MASVS-PLATFORM-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-PLATFORM/MASWE-0035/">MASWE-0035</a>
 </p>
         </article>
         <article class="rule" id="JRS-CORDOVA-002">
@@ -312,6 +336,7 @@
           <h4>How to fix it</h4>
           <p>List the servers the app uses in <code>&lt;access origin&gt;</code>, and set a Content Security Policy in <code>index.html</code>.</p>
           <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a> · <a href="https://cwe.mitre.org/data/definitions/942.html">CWE-942</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-2/">MASVS-PLATFORM-2</a>
 </p>
         </article>
         <article class="rule" id="JRS-CORDOVA-003">
@@ -326,6 +351,7 @@
           <h4>How to fix it</h4>
           <p>Allow only the schemes the app needs, such as <code>https://*/*</code>, <code>tel:*</code> or <code>mailto:*</code>.</p>
           <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-1/">MASVS-PLATFORM-1</a>
 </p>
         </article>
         <article class="rule" id="JRS-CORDOVA-004">
@@ -340,6 +366,7 @@
           <h4>How to fix it</h4>
           <p>Remove the preference: the app is then served from <code>https://localhost</code>, with the same-origin rules of a website.</p>
           <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/config_ref/">https://cordova.apache.org/docs/en/latest/config_ref/</a> · <a href="https://cwe.mitre.org/data/definitions/552.html">CWE-552</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-2/">MASVS-PLATFORM-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-PLATFORM/MASWE-0034/">MASWE-0034</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-PLATFORM/MASTG-TEST-0252/">MASTG-TEST-0252</a>
 </p>
         </article>
         <article class="rule" id="JRS-CORDOVA-005">
@@ -354,6 +381,7 @@
           <h4>How to fix it</h4>
           <p>Use <code>https://</code> for every origin in <code>&lt;allow-navigation&gt;</code>.</p>
           <p class="refs"><a href="https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/">https://cordova.apache.org/docs/en/latest/guide/appdev/allowlist/</a> · <a href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-NETWORK-1/">MASVS-NETWORK-1</a> · <a href="https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-2/">MASVS-PLATFORM-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0026/">MASWE-0026</a>
 </p>
         </article>
       </section>
@@ -372,6 +400,7 @@
           <h4>How to fix it</h4>
           <p>Rebuild with a current NDK, which marks the stack non-executable, and check that no assembly file or linker flag (<code>-z execstack</code>) asks for an executable one.</p>
           <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-CODE-4/">MASVS-CODE-4</a> · <a href="https://mas.owasp.org/MASWE/MASVS-CODE/MASWE-0045/">MASWE-0045</a>
 </p>
         </article>
         <article class="rule" id="JRS-NATIVE-002">
@@ -386,6 +415,7 @@
           <h4>How to fix it</h4>
           <p>Rebuild with a current NDK and remove linker scripts or flags that merge code and data segments.</p>
           <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md">https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-CODE-4/">MASVS-CODE-4</a> · <a href="https://mas.owasp.org/MASWE/MASVS-CODE/MASWE-0045/">MASWE-0045</a>
 </p>
         </article>
         <article class="rule" id="JRS-NATIVE-003">
@@ -400,6 +430,7 @@
           <h4>How to fix it</h4>
           <p>Compile every object of the library as position-independent code (<code>-fPIC</code>), including assembly files.</p>
           <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md">https://android.googlesource.com/platform/bionic/&#43;/main/android-changes-for-ndk-developers.md</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-CODE-4/">MASVS-CODE-4</a> · <a href="https://mas.owasp.org/MASWE/MASVS-CODE/MASWE-0045/">MASWE-0045</a>
 </p>
         </article>
         <article class="rule" id="JRS-NATIVE-004">
@@ -414,6 +445,7 @@
           <h4>How to fix it</h4>
           <p>Rebuild with a current NDK, which links with <code>-z relro -z now</code> by default, and remove <code>-z norelro</code>.</p>
           <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-CODE-4/">MASVS-CODE-4</a> · <a href="https://mas.owasp.org/MASWE/MASVS-CODE/MASWE-0045/">MASWE-0045</a>
 </p>
         </article>
         <article class="rule" id="JRS-NATIVE-005">
@@ -428,6 +460,7 @@
           <h4>How to fix it</h4>
           <p>Compile with <code>-fstack-protector-strong</code> (the NDK default) and check that no build script adds <code>-fno-stack-protector</code>.</p>
           <p class="refs"><a href="https://developer.android.com/ndk/guides/abis">https://developer.android.com/ndk/guides/abis</a> · <a href="https://github.com/slimm609/checksec">https://github.com/slimm609/checksec</a> · <a href="https://cwe.mitre.org/data/definitions/121.html">CWE-121</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-CODE-4/">MASVS-CODE-4</a> · <a href="https://mas.owasp.org/MASWE/MASVS-CODE/MASWE-0045/">MASWE-0045</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-CODE/MASTG-TEST-0223/">MASTG-TEST-0223</a>
 </p>
         </article>
       </section>
@@ -446,6 +479,7 @@
           <h4>How to fix it</h4>
           <p>Use <code>https://</code> for these URLs, and block cleartext traffic in the network security configuration so that a forgotten <code>http://</code> URL fails instead of leaking data.</p>
           <p class="refs"><a href="https://developer.android.com/privacy-and-security/risks/cleartext-communications">https://developer.android.com/privacy-and-security/risks/cleartext-communications</a> · <a href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-NETWORK-1/">MASVS-NETWORK-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0026/">MASWE-0026</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-NETWORK/MASTG-TEST-0233/">MASTG-TEST-0233</a>
 </p>
         </article>
       </section>
@@ -462,6 +496,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html">https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-GOOGLE-API-KEY">
@@ -474,6 +509,7 @@
           <h4>How to fix it</h4>
           <p>This value is meant to ship in apps, or is a test key, so it is not a leak by itself. Restrict it: API restrictions and app signatures for Google API keys, security rules for Firebase databases. Keep test keys out of release builds.</p>
           <p class="refs"><a href="https://cloud.google.com/docs/authentication/api-keys#securing">https://cloud.google.com/docs/authentication/api-keys#securing</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-GOOGLE-OAUTH-CLIENT-SECRET">
@@ -486,6 +522,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://developers.google.com/identity/protocols/oauth2/native-app">https://developers.google.com/identity/protocols/oauth2/native-app</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-STRIPE-LIVE-SECRET-KEY">
@@ -498,6 +535,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://docs.stripe.com/keys#safe-keys">https://docs.stripe.com/keys#safe-keys</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-STRIPE-LIVE-RESTRICTED-KEY">
@@ -510,6 +548,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://docs.stripe.com/keys#limit-access">https://docs.stripe.com/keys#limit-access</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-GITHUB-TOKEN">
@@ -522,6 +561,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats">https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-GITHUB-FINE-GRAINED-TOKEN">
@@ -534,6 +574,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens">https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-SLACK-TOKEN">
@@ -546,6 +587,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://api.slack.com/authentication/token-types">https://api.slack.com/authentication/token-types</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-SLACK-WEBHOOK">
@@ -558,6 +600,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://api.slack.com/messaging/webhooks">https://api.slack.com/messaging/webhooks</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-SENDGRID-API-KEY">
@@ -570,6 +613,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys">https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-OPENAI-API-KEY">
@@ -582,6 +626,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety">https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-ANTHROPIC-API-KEY">
@@ -594,6 +639,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://docs.anthropic.com/en/api/overview#authentication">https://docs.anthropic.com/en/api/overview#authentication</a> · <a href="https://cwe.mitre.org/data/definitions/798.html">CWE-798</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-PRIVATE-KEY">
@@ -606,6 +652,7 @@
           <h4>How to fix it</h4>
           <p>Treat the credential as compromised: anyone who downloads the app can extract it. Revoke and rotate it, then move the operation that needs it to your backend, which the app calls with the user&#39;s own session. If the credential is harmless (already revoked, or without permissions), leave the finding out with <code>--ignore-rule</code>.</p>
           <p class="refs"><a href="https://www.rfc-editor.org/rfc/rfc7468">https://www.rfc-editor.org/rfc/rfc7468</a> · <a href="https://cwe.mitre.org/data/definitions/321.html">CWE-321</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASVS/controls/MASVS-CRYPTO-2/">MASVS-CRYPTO-2</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0003/">MASWE-0003</a> · <a href="https://mas.owasp.org/MASTG/tests/android/MASVS-CRYPTO/MASTG-TEST-0212/">MASTG-TEST-0212</a>
 </p>
         </article>
         <article class="rule" id="JRS-SECRET-FIREBASE-DATABASE-URL">
@@ -618,6 +665,7 @@
           <h4>How to fix it</h4>
           <p>This value is meant to ship in apps, or is a test key, so it is not a leak by itself. Restrict it: API restrictions and app signatures for Google API keys, security rules for Firebase databases. Keep test keys out of release builds.</p>
           <p class="refs"><a href="https://firebase.google.com/docs/database/security/core-syntax">https://firebase.google.com/docs/database/security/core-syntax</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/">MASVS-STORAGE-1</a> · <a href="https://mas.owasp.org/MASWE/MASVS-STORAGE/MASWE-0004/">MASWE-0004</a>
 </p>
         </article>
       </section>
@@ -737,6 +785,7 @@
           <h4>How to fix it</h4>
           <p>Check that every tracker is needed and declared, configure what it collects, and get consent where the law requires it. Use <code>--ignore-rule JRS-TRACKER-&lt;number&gt;</code> for trackers you have reviewed.</p>
           <p class="refs"><a href="https://reports.exodus-privacy.eu.org/en/trackers/">https://reports.exodus-privacy.eu.org/en/trackers/</a>
+</p><p class="refs">OWASP MAS: <a href="https://mas.owasp.org/MASVS/controls/MASVS-PRIVACY-3/">MASVS-PRIVACY-3</a> · <a href="https://mas.owasp.org/MASWE/MASVS-PRIVACY/MASWE-0073/">MASWE-0073</a>
 </p>
         </article>
       </section>

@@ -7,6 +7,21 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+### Added
+
+- OWASP Mobile Application Security IDs on every finding: the MASVS
+  controls it fails, the MASWE weaknesses it is an instance of and, where
+  one matches, the MASTG test the rule automates. They appear in JSON
+  (`mas`), as SARIF tags (`external/owasp-mas/masvs-network-1`), in the
+  table and in the rules documentation, with links to mas.owasp.org.
+  Vulnerabilities in libraries map to MASVS-CODE-3 and MASWE-0044.
+
+### Changed
+
+- JRS-MANIFEST-008 (task hijacking) explains when it is exploitable: it
+  needs malware on the device, Android 10 or older and a user who falls for
+  a fake screen. It stays LOW.
+
 ## [0.1.0-alpha.4] - 2026-12-06
 
 Fourth alpha: Android App Bundles (`.aab`), R8 mapping files for

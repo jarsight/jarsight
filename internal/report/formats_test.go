@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -103,9 +104,15 @@ func TestSARIF(t *testing.T) {
 	}
 	sev := map[string]any{}
 	help := map[string]string{}
+	tags := map[string]string{}
 	for _, r := range run.Tool.Driver.Rules {
 		sev[r.ID] = r.Properties["security-severity"]
 		help[r.ID] = r.HelpURI
+		tags[r.ID] = fmt.Sprint(r.Properties["tags"])
+	}
+	if !strings.Contains(tags["JRS-A"], "external/owasp-mas/masvs-storage-1 external/owasp-mas/maswe-0004") ||
+		strings.Contains(tags["JRS-B"], "owasp-mas") {
+		t.Errorf("tags = %v", tags)
 	}
 	// Jarsight rules link to their documentation, advisories to OSV.
 	if help["JRS-A"] != "https://jarsight.dev/docs/rules/#JRS-A" || help["TEST-A"] != "https://osv.dev/vulnerability/TEST-A" {

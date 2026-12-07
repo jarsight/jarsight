@@ -44,6 +44,9 @@ type Rule struct {
 	// References are the official documents about the issue.
 	References []string
 	CWE        []string
+	// MAS maps the rule to the OWASP Mobile Application Security
+	// standard: at least one MASVS control (see mas.go).
+	MAS finding.MAS
 	// Imported is set for rules imported from gitleaks.
 	Imported bool
 }
@@ -150,6 +153,9 @@ func validate(sections []Section) error {
 			if strings.Count(r.Detects+r.Risk+r.Fix, "`")%2 != 0 {
 				return errors.New("rule " + r.ID + ": unbalanced backquote")
 			}
+			if err := validateMAS(&r); err != nil {
+				return err
+			}
 			seen[r.ID] = true
 		}
 	}
@@ -164,6 +170,10 @@ func secretRules() (own, imported []Rule) {
 			Detects:    s.Description,
 			Fix:        secretFix,
 			References: s.References, CWE: s.CWE, Imported: s.Imported,
+			MAS: secretMAS,
+		}
+		if s.ID == "JRS-SECRET-PRIVATE-KEY" {
+			r.MAS = privateKeyMAS
 		}
 		if s.Severity <= finding.SeverityLow {
 			r.Fix = publicKeyFix
@@ -176,6 +186,20 @@ func secretRules() (own, imported []Rule) {
 	}
 	return own, imported
 }
+
+// Hard-coded credentials are sensitive data in the app package; private
+// keys are also cryptographic keys kept outside the platform keystore.
+var (
+	secretMAS = finding.MAS{
+		MASVS: []string{"MASVS-STORAGE-1"},
+		MASWE: []string{"MASWE-0004"},
+	}
+	privateKeyMAS = finding.MAS{
+		MASVS: []string{"MASVS-STORAGE-1", "MASVS-CRYPTO-2"},
+		MASWE: []string{"MASWE-0004", "MASWE-0003"},
+		MASTG: []string{"MASTG-TEST-0212"},
+	}
+)
 
 // Validate checks the catalog: unique IDs, and every rule with a title,
 // what it detects, how to fix it and its severities.

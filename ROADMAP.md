@@ -40,8 +40,8 @@ access with `--offline`, and only data and code under permissive licenses
 
 ### Standards
 
-OWASP MASVS / MASWE identifiers on every finding, and checks contributed back
-to the OWASP MASTG.
+Checks contributed back to the OWASP MASTG, for tests Jarsight already
+automates or could.
 
 ## Later
 

@@ -224,6 +224,13 @@ finding in a report links to its rule (`help` in JSON, `helpUri` in SARIF).
 How severities are assigned is explained in
 [Severities](https://jarsight.dev/docs/severities/).
 
+For audits, every finding is mapped to the
+[OWASP Mobile Application Security](https://mas.owasp.org) project: the
+MASVS controls it fails, the MASWE weaknesses it is an instance of and, where
+one matches, the MASTG test the rule automates (`mas` in JSON, tags in SARIF,
+a line in the table). Jarsight is a static scanner: a clean report covers
+only its own checks and does not mean a MASVS control is met.
+
 ### Manifest
 
 | Rule | Finding |
@@ -235,7 +242,7 @@ How severities are assigned is explained in
 | `JRS-MANIFEST-005` | Supports Android versions older than 7.0 |
 | `JRS-MANIFEST-006` | User-installed CAs trusted (network security configuration or platform defaults) |
 | `JRS-MANIFEST-007` | Application is a test build (`android:testOnly`) |
-| `JRS-MANIFEST-008` | Activities open to task hijacking (StrandHogg) on Android 10 and older: `launchMode="singleTask"` or task reparenting with a task affinity |
+| `JRS-MANIFEST-008` | Activities open to task hijacking (StrandHogg) on Android 10 and older: `launchMode="singleTask"` or task reparenting with a task affinity (hardening: needs malware on the device and a user fooled by a fake screen) |
 | `JRS-MANIFEST-009` | Opts out of scoped storage (`requestLegacyExternalStorage` with `targetSdkVersion` 29) |
 | `JRS-MANIFEST-010` | Web links (`http`/`https` deep links) to named hosts without `android:autoVerify`, on apps that run on Android 11 and older |
 
@@ -455,7 +462,7 @@ Retire.js or gitleaks while scanning.
 
 ## Roadmap
 
-Planned checks and integrations (OWASP MASVS identifiers, the libraries of
+Planned checks and integrations (the libraries of
 Flutter and React Native apps, IPA files, DefectDojo...) are listed in
 [ROADMAP.md](ROADMAP.md).
 

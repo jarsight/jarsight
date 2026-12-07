@@ -76,4 +76,7 @@
 {{define "refs"}}{{if or .References .CWE}}<p class="refs">
   {{- range $i, $r := .References}}{{if $i}} · {{end}}<a href="{{$r}}">{{$r}}</a>{{end}}
   {{- range $i, $c := .CWE}}{{if or $i $.References}} · {{end}}<a href="{{cwe $c}}">{{$c}}</a>{{end}}
+</p>{{end}}
+{{- with .MAS.IDs}}<p class="refs">OWASP MAS:
+  {{- range $i, $id := .}}{{if $i}} ·{{end}} <a href="{{mas $id}}">{{$id}}</a>{{end}}
 </p>{{end}}{{end}}
