@@ -155,8 +155,9 @@
         </svg>
       </figure>
       <p class="sub">Jarsight reads the APK on your machine. The app is never uploaded: the only network
-        request sends the names and versions of the open source libraries it found to OSV.dev, and
-        <code>--offline</code> turns even that off. The results go wherever your team already looks.</p>
+        request sends the names and versions of the open source libraries it found to OSV.dev, and with
+        <code>--offline</code> not even that: vulnerabilities are looked up in a local copy of the OSV.dev data.
+        The results go wherever your team already looks, with OWASP MASVS IDs for audits.</p>
     </section>
 
     <!-- What it checks: an X-ray of the package -->
@@ -215,7 +216,7 @@
         <div class="row r7 osv">
           <div class="path"><span class="tree">⇢</span> OSV.dev</div>
           <div class="what"><h3>Known vulnerabilities</h3>
-            <p>Every library and Cordova plugin with a version is checked against OSV.dev, with severity, fixed version and references. JavaScript libraries are checked offline with the Retire.js data.</p></div>
+            <p>Every library and Cordova plugin with a version is checked against OSV.dev, online or in a local copy updated with <code>jarsight db update</code>, with severity, fixed version and references. JavaScript libraries are checked offline with the Retire.js data.</p></div>
           <div class="tags"><span class="t high">GHSA-3cqm-mf7h-prrj</span></div>
         </div>
       </div>
