@@ -7,6 +7,12 @@ versions may contain breaking changes).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.5] - 2026-12-08
+
+Fifth alpha: OWASP MASVS, MASWE and MASTG IDs on every finding, an
+offline vulnerability database for scans without network access, and a
+configuration file. Rule IDs and the JSON format may still change.
+
 ### Added
 
 - Offline vulnerability database: `jarsight db update` downloads the OSV.dev
@@ -20,7 +26,6 @@ versions may contain breaking changes).
   `--config`, holds the options of `jarsight scan`; flags take precedence.
   Ignored findings can carry a reason and an expiry date, after which they
   are reported again with a warning.
-
 - OWASP Mobile Application Security IDs on every finding: the MASVS
   controls it fails, the MASWE weaknesses it is an instance of and, where
   one matches, the MASTG test the rule automates. They appear in JSON
@@ -35,6 +40,10 @@ versions may contain breaking changes).
 - JRS-MANIFEST-008 (task hijacking) explains when it is exploitable: it
   needs malware on the device, Android 10 or older and a user who falls for
   a fake screen. It stays LOW.
+- New dependencies: `github.com/google/osv-scalibr` (Apache-2.0, only its
+  version comparison package is linked) and `go.yaml.in/yaml/v3` (MIT and
+  Apache-2.0); `github.com/spf13/pflag` 1.0.9 → 1.0.10. Their licenses are in
+  `THIRD_PARTY_NOTICES.md` and `NOTICE`.
 
 ## [0.1.0-alpha.4] - 2026-12-06
 
@@ -210,7 +219,8 @@ checksums and build provenance attestations
 - Sanitization of all text taken from scanned apps before it reaches the
   terminal.
 
-[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.4...HEAD
+[Unreleased]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.5...HEAD
+[0.1.0-alpha.5]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.4...v0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/jarsight/jarsight/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
